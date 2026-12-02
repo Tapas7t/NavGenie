@@ -151,90 +151,102 @@ export function WorldCanvas3D({ openingProgressRef }: WorldCanvas3DProps) {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.1;
+    renderer.toneMappingExposure = 0.88;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#050912');
-    const fog = new THREE.FogExp2('#070d18', 0.016);
+    scene.background = new THREE.Color('#04070e');
+    const fog = new THREE.FogExp2('#070d18', 0.022);
     scene.fog = fog;
 
     const pmrem = new THREE.PMREMGenerator(renderer);
     const roomEnv = new RoomEnvironment();
     scene.environment = pmrem.fromScene(roomEnv, 0.04).texture;
+    scene.environmentIntensity = 0.16;
     roomEnv.dispose();
     pmrem.dispose();
 
-    const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 160);
-    camera.position.set(0, 1.8, 17.5);
+    const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 180);
+    camera.position.set(0, 1.6, 21.5);
 
-    // Midnight Sky Dome matching reference image (#04070e zenith -> #0e1b2c horizon)
-    const skyGeo = new THREE.SphereGeometry(95, 32, 24);
+    // Midnight Sky Dome (#03060c zenith -> #091322 horizon)
+    const skyGeo = new THREE.SphereGeometry(110, 32, 24);
     const skyMat = new THREE.ShaderMaterial({
       vertexShader: SKY_VERT,
       fragmentShader: SKY_FRAG,
       side: THREE.BackSide,
       depthWrite: false,
       uniforms: {
-        uZenithColor: { value: new THREE.Color('#04070e') },
-        uHorizonColor: { value: new THREE.Color('#0e1c2e') },
+        uZenithColor: { value: new THREE.Color('#03060c') },
+        uHorizonColor: { value: new THREE.Color('#091322') },
       },
     });
     const skyDome = new THREE.Mesh(skyGeo, skyMat);
     scene.add(skyDome);
 
-    // Warm Golden Facade Key + Cool Midnight Rim Lighting
-    const hemiLight = new THREE.HemisphereLight('#88a8cc', '#2a1d14', 0.85);
+    // Sculpted Key + Midnight Cool Fill + Rim Lighting (real shadow contrast, zero whiteout)
+    const hemiLight = new THREE.HemisphereLight('#6888b4', '#1a120d', 0.36);
     scene.add(hemiLight);
 
-    const warmKey = new THREE.DirectionalLight('#ffd7a6', 2.4);
-    warmKey.position.set(7, 9, 12);
+    const warmKey = new THREE.DirectionalLight('#ffd099', 1.38);
+    warmKey.position.set(11, 12, 13);
+    warmKey.castShadow = true;
+    warmKey.shadow.mapSize.set(2048, 2048);
+    warmKey.shadow.camera.near = 2;
+    warmKey.shadow.camera.far = 42;
+    warmKey.shadow.camera.left = -9.5;
+    warmKey.shadow.camera.right = 9.5;
+    warmKey.shadow.camera.top = 9.5;
+    warmKey.shadow.camera.bottom = -4.5;
+    warmKey.shadow.bias = -0.0005;
     scene.add(warmKey);
 
-    const warmFill = new THREE.DirectionalLight('#ffc98c', 1.3);
-    warmFill.position.set(-8, 4, 10);
-    scene.add(warmFill);
+    const coolFill = new THREE.DirectionalLight('#496ea0', 0.44);
+    coolFill.position.set(-12, 6, 9);
+    scene.add(coolFill);
 
-    const midnightRim = new THREE.DirectionalLight('#5a86bd', 1.6);
-    midnightRim.position.set(0, 10, -14);
+    const midnightRim = new THREE.DirectionalLight('#7ca8df', 0.92);
+    midnightRim.position.set(-2, 10, -14);
     scene.add(midnightRim);
 
     // ─── Explodable 3D Taj Mahal Monument ────────────────────────────────────────
     const taj = buildExplodableTajMahal();
-    taj.group.position.set(0, 0, -2.5);
+    taj.group.position.set(0, -0.35, -2.5);
     scene.add(taj.group);
 
-    // ─── Wide Mirror Water Reflecting Pool (Reflector) ────────────────────────────
-    const poolGeo = new THREE.PlaneGeometry(58, 36);
+    // ─── Wide Seamless Midnight Mirror Water Pool (Reflector) ─────────────────────
+    const poolGeo = new THREE.PlaneGeometry(260, 260);
     const reflector = new Reflector(poolGeo, {
       clipBias: 0.003,
       textureWidth: Math.min(1024, container.clientWidth || 1024),
       textureHeight: Math.min(1024, container.clientHeight || 768),
-      color: 0x3b495c,
+      color: 0x1a2332,
     });
     reflector.rotation.x = -Math.PI / 2;
-    reflector.position.set(0, -0.84, 7.5);
+    reflector.position.set(0, -1.18, 0);
     scene.add(reflector);
 
-    // Subtle glowing warm water horizon strip at the base of the plinth
-    const waterGlowGeo = new THREE.PlaneGeometry(20, 0.9);
-    waterGlowGeo.rotateX(-Math.PI / 2);
-    const waterGlowMat = new THREE.MeshBasicMaterial({
-      color: '#d98c4a',
+    // Soft horizon dark veil ring so pool edges disappear invisibly into the midnight sky
+    const horizonMistGeo = new THREE.RingGeometry(18, 120, 48);
+    horizonMistGeo.rotateX(-Math.PI / 2);
+    const horizonMistMat = new THREE.MeshBasicMaterial({
+      color: '#070e19',
       transparent: true,
-      opacity: 0.14,
-      blending: THREE.AdditiveBlending,
+      opacity: 0.72,
+      depthWrite: false,
     });
-    const waterGlow = new THREE.Mesh(waterGlowGeo, waterGlowMat);
-    waterGlow.position.set(0, -0.83, 3.6);
-    scene.add(waterGlow);
+    const horizonMist = new THREE.Mesh(horizonMistGeo, horizonMistMat);
+    horizonMist.position.set(0, -1.16, -2.5);
+    scene.add(horizonMist);
 
-    // ─── Soft Billowing Mist Clouds Around Plinth Base (like reference image) ────
-    const cloudGeo = new THREE.PlaneGeometry(9.5, 5.2);
+    // ─── Soft Billowing Mist Clouds Around Plinth Base ───────────────────────────
+    const cloudGeo = new THREE.PlaneGeometry(8.5, 4.4);
     const cloudSpecs = [
-      { pos: [-5.4, -0.1, 0.8], seed: 1.5, op: 0.42 },
-      { pos: [5.6, -0.1, 0.5], seed: 4.2, op: 0.44 },
-      { pos: [-6.4, 0.4, -2.0], seed: 8.7, op: 0.35 },
-      { pos: [6.4, 0.4, -2.2], seed: 12.1, op: 0.35 },
+      { pos: [-5.6, -0.45, 0.8], seed: 1.5, op: 0.28 },
+      { pos: [5.7, -0.45, 0.5], seed: 4.2, op: 0.3 },
+      { pos: [-6.6, 0.1, -2.0], seed: 8.7, op: 0.22 },
+      { pos: [6.6, 0.1, -2.2], seed: 12.1, op: 0.22 },
     ];
     const cloudMats: THREE.ShaderMaterial[] = [];
     const cloudMeshes: THREE.Mesh[] = [];
@@ -264,9 +276,9 @@ export function WorldCanvas3D({ openingProgressRef }: WorldCanvas3DProps) {
 
     const bloomPass = new UnrealBloomPass(
       new THREE.Vector2(container.clientWidth || 1280, container.clientHeight || 720),
-      0.3,
-      0.6,
-      0.8
+      0.16,
+      0.42,
+      1.15
     );
     composer.addPass(bloomPass);
 
@@ -355,16 +367,16 @@ export function WorldCanvas3D({ openingProgressRef }: WorldCanvas3DProps) {
       const diveThroughT = THREE.MathUtils.smoothstep(smoothOpenP, 0.68, 1.0);
 
       const camZ =
-        THREE.MathUtils.lerp(17.8, 15.2, frameExplodeT) - diveThroughT * 13.5;
+        THREE.MathUtils.lerp(21.5, 19.2, frameExplodeT) - diveThroughT * 17.0;
       const camY =
-        THREE.MathUtils.lerp(1.65, 2.55, frameExplodeT) - diveThroughT * 1.4;
+        THREE.MathUtils.lerp(1.55, 2.55, frameExplodeT) - diveThroughT * 1.4;
       const lookY =
-        THREE.MathUtils.lerp(2.2, 3.2, frameExplodeT) - diveThroughT * 2.2;
+        THREE.MathUtils.lerp(2.55, 3.35, frameExplodeT) - diveThroughT * 2.2;
 
       const parallaxScale = 1 - diveThroughT * 0.75;
       camera.position.set(
-        rm ? 0 : smoothPX * 0.9 * parallaxScale,
-        camY + (rm ? 0 : smoothPY * 0.3 * parallaxScale),
+        rm ? 0 : smoothPX * 0.85 * parallaxScale,
+        camY + (rm ? 0 : smoothPY * 0.28 * parallaxScale),
         camZ
       );
       camera.lookAt(0, lookY, -2.5);
@@ -375,12 +387,12 @@ export function WorldCanvas3D({ openingProgressRef }: WorldCanvas3DProps) {
       for (let i = 0; i < cloudMats.length; i++) {
         cloudMats[i].uniforms.uTime.value = elapsed;
         cloudMats[i].uniforms.uOpacity.value =
-          (cloudSpecs[i].op + explodeGlobal * 0.25) * cloudFade;
+          (cloudSpecs[i].op + explodeGlobal * 0.18) * cloudFade;
         cloudMeshes[i].scale.setScalar(1 + explodeGlobal * 0.35);
       }
 
-      taj.archLight.intensity = 8.5 + explodeGlobal * 5.0;
-      bloomPass.strength = 0.28 + diveThroughT * 0.26;
+      taj.archLight.intensity = 2.4 + explodeGlobal * 2.0;
+      bloomPass.strength = 0.16 + diveThroughT * 0.2;
 
       // Chromatic frost dispersion at the Hero transition threshold
       const dispBell = Math.sin(
@@ -404,8 +416,8 @@ export function WorldCanvas3D({ openingProgressRef }: WorldCanvas3DProps) {
       taj.dispose();
       poolGeo.dispose();
       reflector.dispose();
-      waterGlowGeo.dispose();
-      waterGlowMat.dispose();
+      horizonMistGeo.dispose();
+      horizonMistMat.dispose();
       cloudGeo.dispose();
       cloudMats.forEach((m) => m.dispose());
       composer.dispose();
