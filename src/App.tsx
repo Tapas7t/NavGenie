@@ -63,8 +63,8 @@ export default function App() {
     }
   };
 
-  const heroReveal = Math.max(0, Math.min(1, (openingProgress - 0.68) / 0.32));
-  const navVisible = openingProgress > 0.72;
+  const heroReveal = Math.max(0, Math.min(1, (openingProgress - 0.72) / 0.28));
+  const navVisible = openingProgress > 0.75;
 
   return (
     <div className="relative min-h-screen bg-[#07080c] text-[#f4f1ea]">

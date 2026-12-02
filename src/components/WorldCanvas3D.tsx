@@ -1,136 +1,212 @@
 import { useEffect, useRef } from 'react';
-import * as THREE from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { Reflector } from 'three/addons/objects/Reflector.js';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { buildExplodableTajMahal } from '../three/buildTajMahal';
 
 interface WorldCanvas3DProps {
   openingProgressRef: React.MutableRefObject<number>;
 }
 
-const SKY_VERT = /* glsl */ `
-  varying vec3 vWorldPos;
-  void main() {
-    vec4 wp = modelMatrix * vec4(position, 1.0);
-    vWorldPos = wp.xyz;
-    gl_Position = projectionMatrix * viewMatrix * wp;
-  }
+const VERT = /* glsl */ `#version 300 es
+in vec2 aPos;
+out vec2 vUv;
+void main() {
+  vUv = aPos * 0.5 + 0.5;
+  gl_Position = vec4(aPos, 0.0, 1.0);
+}
 `;
 
-const SKY_FRAG = /* glsl */ `
-  uniform vec3 uZenithColor;
-  uniform vec3 uHorizonColor;
-  varying vec3 vWorldPos;
+const FRAG = /* glsl */ `#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 fragColor;
 
-  void main() {
-    float h = normalize(vWorldPos - cameraPosition).y;
-    float up = smoothstep(-0.08, 0.55, h);
-    vec3 col = mix(uHorizonColor, uZenithColor, up);
-    gl_FragColor = vec4(col, 1.0);
+uniform sampler2D uAssembled;
+uniform sampler2D uExploded;
+uniform float uLoaded;
+uniform float uTime;
+uniform vec2 uResolution;
+uniform float uImgAspect;
+uniform vec2 uCursorScreen;
+uniform float uCursorActive;
+uniform float uCursorBoost;
+uniform float uExplodeGlobal;
+uniform float uDiveProgress;
+uniform vec2 uCamShift;
+uniform float uZoom;
+
+float hash(vec2 p) {
+  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+}
+
+float noise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
+    mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
+    u.y
+  );
+}
+
+float fbm(vec2 p) {
+  float v = 0.0;
+  float a = 0.5;
+  for (int i = 0; i < 4; i++) {
+    v += a * noise(p);
+    p *= 2.03;
+    a *= 0.5;
   }
+  return v;
+}
+
+// Responsive aspect-preserving object-fit: cover mapping centered on monument focal zone
+vec2 toCoverUv(vec2 screenUv) {
+  float screenAspect = uResolution.x / max(1.0, uResolution.y);
+  vec2 uv = screenUv;
+  if (screenAspect > uImgAspect) {
+    float scaleY = uImgAspect / screenAspect;
+    uv.y = (uv.y - 0.45) * scaleY + 0.45;
+  } else {
+    float scaleX = screenAspect / uImgAspect;
+    uv.x = (uv.x - 0.54) * scaleX + 0.54;
+  }
+  return uv;
+}
+
+// Pseudo-3D depth map matching the low-angle 3/4 Taj Mahal composition:
+// right foreground minaret closest -> central dome & arches mid -> horizon sky/mist farthest
+float approxDepth(vec2 uv) {
+  float rightForeground = smoothstep(0.68, 0.92, uv.x) * (1.0 - smoothstep(0.75, 0.98, uv.y));
+  float mainMonument = smoothstep(0.22, 0.78, uv.x) * (1.0 - smoothstep(0.65, 0.92, uv.y));
+  float domePeak = exp(-pow((uv.x - 0.56) * 4.5, 2.0) - pow((uv.y - 0.65) * 3.8, 2.0));
+  return clamp(0.12 + mainMonument * 0.42 + domePeak * 0.22 + rightForeground * 0.68, 0.0, 1.0);
+}
+
+void main() {
+  if (uLoaded < 0.5) {
+    // Deep pre-dawn obsidian base while textures decode
+    vec3 bg = mix(vec3(0.02, 0.04, 0.08), vec3(0.01, 0.02, 0.045), vUv.y);
+    fragColor = vec4(bg, 1.0);
+    return;
+  }
+
+  vec2 uv = toCoverUv(vUv);
+  vec2 cursorImg = toCoverUv(uCursorScreen);
+
+  // Camera dolly zoom + hero sanctuary dive + 2.5D depth parallax
+  vec2 focalCenter = mix(vec2(0.54, 0.46), vec2(0.51, 0.43), uDiveProgress);
+  float dHint = approxDepth(uv);
+  vec2 camUv = (uv - focalCenter) / uZoom + focalCenter;
+  camUv -= uCamShift * (0.008 + dHint * 0.024) * (1.0 - uDiveProgress * 0.75);
+
+  // Mirror water pool shimmer strictly below the Charbagh horizon (~0.175 from bottom)
+  float waterMask = 1.0 - smoothstep(0.155, 0.185, camUv.y);
+  if (waterMask > 0.001) {
+    float rip1 = sin(camUv.y * 230.0 - uTime * 2.2 + camUv.x * 16.0) * 0.0014;
+    float rip2 = cos(camUv.y * 140.0 + uTime * 1.6 - camUv.x * 24.0) * 0.0009;
+    camUv.x += (rip1 + rip2) * waterMask * (0.45 + 0.55 * (1.0 - camUv.y / 0.185));
+    camUv.y += rip1 * 0.45 * waterMask;
+  }
+
+  vec2 clampedUv = clamp(camUv, vec2(0.002), vec2(0.998));
+  vec3 colA = texture(uAssembled, clampedUv).rgb;
+  vec3 colE = texture(uExploded, clampedUv).rgb;
+
+  // Interactive cursor proximity fracture field + water mirror reflection of fracture
+  vec2 aspectVec = vec2(uImgAspect, 1.0);
+  float cursorDist = length((camUv - cursorImg) * aspectVec);
+  float mirrorCursorDist = length((camUv - vec2(cursorImg.x, 0.34 - cursorImg.y)) * aspectVec);
+
+  float fractureContour = fbm(camUv * 12.0 + vec2(0.3, 0.7));
+  float cursorRadius = 0.23 + uCursorBoost * 0.07;
+  float cursorInfluence =
+    smoothstep(cursorRadius, 0.025, cursorDist + (fractureContour - 0.5) * 0.04) *
+    uCursorActive;
+  float waterCursorInfluence =
+    smoothstep(cursorRadius * 0.92, 0.025, mirrorCursorDist) *
+    uCursorActive *
+    waterMask;
+
+  // Scroll-driven staggered architectural explosion radiating outward from central sanctum
+  float monumentDist = length((camUv - vec2(0.55, 0.44)) * vec2(1.4, 1.0));
+  float staggeredGlobal = smoothstep(
+    0.0,
+    0.34,
+    uExplodeGlobal * 1.34 - monumentDist * 0.42 + (fractureContour - 0.5) * 0.1
+  );
+
+  float explodeT = clamp(
+    max(max(cursorInfluence, waterCursorInfluence), staggeredGlobal),
+    0.0,
+    1.0
+  );
+
+  // Subtle glassy structural dispersion along active fracture frontier
+  float waveEdge = 4.0 * explodeT * (1.0 - explodeT);
+  vec2 outwardDir = normalize(camUv - vec2(0.55, 0.42) + vec2(0.0001));
+  vec2 splitOffset = outwardDir * waveEdge * (0.0028 + uDiveProgress * 0.005);
+
+  float diffMag = length(colE - colA);
+  vec3 colExplSplit;
+  colExplSplit.r = texture(uExploded, clamp(camUv + splitOffset * 0.7, vec2(0.002), vec2(0.998))).r;
+  colExplSplit.g = texture(uExploded, clamp(camUv + splitOffset * 0.35, vec2(0.002), vec2(0.998))).g;
+  colExplSplit.b = texture(uExploded, clamp(camUv - splitOffset * 0.25, vec2(0.002), vec2(0.998))).b;
+
+  vec3 baseCol = mix(colA, colExplSplit, smoothstep(0.06, 0.94, explodeT));
+
+  // Warm tungsten fissure light spilling along newly separated marble edges
+  float crackGlow = waveEdge * smoothstep(0.08, 0.42, diffMag) * 0.28;
+  baseCol += vec3(1.0, 0.64, 0.24) * crackGlow;
+
+  // Subtle cool frosted moonlight halo near active cursor field
+  float cursorRim =
+    smoothstep(cursorRadius * 0.84, cursorRadius * 0.52, cursorDist) *
+    smoothstep(0.03, cursorRadius * 0.52, cursorDist) *
+    uCursorActive;
+  baseCol += vec3(0.45, 0.7, 0.96) * cursorRim * smoothstep(0.08, 0.38, diffMag) * 0.16;
+
+  // Rolling Yamuna River blue-hour mist along lower terrace edge
+  float mistBand = exp(-pow((camUv.y - 0.22) * 14.0, 2.0));
+  float mistNoise = fbm(vec2(camUv.x * 5.2 - uTime * 0.04, camUv.y * 8.0 + uTime * 0.01));
+  float mistAlpha = mistBand * smoothstep(0.35, 0.78, mistNoise) * 0.16;
+  baseCol = mix(baseCol, vec3(0.42, 0.52, 0.66), mistAlpha);
+
+  // Subtle suspended midnight frost & golden dust motes
+  vec2 particleGrid = camUv * vec2(32.0, 18.0) - vec2(uTime * 0.055, uTime * 0.13);
+  vec2 pid = floor(particleGrid);
+  vec2 puv = fract(particleGrid) - 0.5;
+  float pr = hash(pid);
+  if (pr > 0.935) {
+    vec2 pOff = vec2(hash(pid + 3.1) - 0.5, hash(pid + 7.7) - 0.5) * 0.45;
+    float pd = length(puv - pOff);
+    float glint = smoothstep(0.11, 0.0, pd) * (0.45 + 0.55 * sin(uTime * 2.5 + pr * 40.0));
+    vec3 pTint = pr > 0.97 ? vec3(1.0, 0.76, 0.42) : vec3(0.68, 0.84, 1.0);
+    baseCol += pTint * glint * 0.52;
+  }
+
+  // Smooth warm arch entry glow + portal fade into Section 2 Hero
+  if (uDiveProgress > 0.001) {
+    float archGlow = exp(-pow(length((camUv - vec2(0.51, 0.43)) * aspectVec) * 2.6, 2.0));
+    baseCol += vec3(1.0, 0.68, 0.32) * archGlow * uDiveProgress * 0.48;
+    baseCol = mix(baseCol, vec3(0.025, 0.03, 0.045), smoothstep(0.35, 1.0, uDiveProgress));
+  }
+
+  // Soft perimeter vignette + subtle film grain
+  float vig = 1.0 - smoothstep(0.5, 0.98, length((vUv - 0.5) * vec2(1.18, 1.0))) * 0.24;
+  float grain = (hash(vUv * 900.0 + fract(uTime) * 67.0) - 0.5) * 0.013;
+  baseCol = baseCol * vig + grain;
+
+  fragColor = vec4(clamp(baseCol, 0.0, 1.0), 1.0);
+}
 `;
 
-const CLOUD_VERT = /* glsl */ `
-  varying vec2 vUv;
-  void main() {
-    vUv = uv;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  }
-`;
+function clamp01(v: number): number {
+  return v < 0 ? 0 : v > 1 ? 1 : v;
+}
 
-const CLOUD_FRAG = /* glsl */ `
-  uniform float uTime;
-  uniform float uSeed;
-  uniform float uOpacity;
-  varying vec2 vUv;
-
-  float hash(vec2 p) {
-    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
-  }
-
-  float noise(vec2 p) {
-    vec2 i = floor(p);
-    vec2 f = fract(p);
-    vec2 u = f * f * (3.0 - 2.0 * f);
-    return mix(
-      mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
-      mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
-      u.y
-    );
-  }
-
-  float fbm(vec2 p) {
-    float v = 0.0;
-    float a = 0.5;
-    for (int i = 0; i < 4; i++) {
-      v += a * noise(p);
-      p *= 2.05;
-      a *= 0.5;
-    }
-    return v;
-  }
-
-  void main() {
-    vec2 centered = vUv - 0.5;
-    float radial = 1.0 - smoothstep(0.1, 0.5, length(centered));
-    float n = fbm(vUv * 3.8 + vec2(uTime * 0.03 + uSeed, uTime * 0.01));
-    float alpha = smoothstep(0.32, 0.78, n) * radial * uOpacity;
-    vec3 col = mix(vec3(0.55, 0.60, 0.68), vec3(0.95, 0.90, 0.85), n);
-    gl_FragColor = vec4(col, alpha);
-  }
-`;
-
-const FROST_DISPERSION_SHADER = {
-  uniforms: {
-    tDiffuse: { value: null },
-    uDispersion: { value: 0.0 },
-    uTime: { value: 0.0 },
-    uGrain: { value: 0.018 },
-  },
-  vertexShader: /* glsl */ `
-    varying vec2 vUv;
-    void main() {
-      vUv = uv;
-      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-    }
-  `,
-  fragmentShader: /* glsl */ `
-    uniform sampler2D tDiffuse;
-    uniform float uDispersion;
-    uniform float uTime;
-    uniform float uGrain;
-    varying vec2 vUv;
-
-    float hash(vec2 p) {
-      return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
-    }
-
-    void main() {
-      vec2 dir = vUv - 0.5;
-      float dist = length(dir);
-      vec2 offset = dir * dist * 0.014 * uDispersion;
-
-      float r = texture2D(tDiffuse, clamp(vUv + offset, 0.001, 0.999)).r;
-      float g = texture2D(tDiffuse, vUv).g;
-      float b = texture2D(tDiffuse, clamp(vUv - offset, 0.001, 0.999)).b;
-
-      vec3 col = vec3(r, g, b);
-
-      float frostVignette = smoothstep(0.28, 0.85, dist) * uDispersion * 0.25;
-      col = mix(col, vec3(0.75, 0.80, 0.88), frostVignette);
-
-      float grain = (hash(vUv * 850.0 + fract(uTime) * 100.0) - 0.5) * uGrain;
-      col += grain;
-
-      gl_FragColor = vec4(col, 1.0);
-    }
-  `,
-};
+function smoothstep(e0: number, e1: number, x: number): number {
+  const t = clamp01((x - e0) / (e1 - e0));
+  return t * t * (3 - 2 * t);
+}
 
 export function WorldCanvas3D({ openingProgressRef }: WorldCanvas3DProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -141,180 +217,141 @@ export function WorldCanvas3D({ openingProgressRef }: WorldCanvas3DProps) {
     const canvas = canvasRef.current;
     if (!container || !canvas) return;
 
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-
-    const renderer = new THREE.WebGLRenderer({
-      canvas,
+    const gl = canvas.getContext('webgl2', {
       antialias: true,
+      alpha: false,
       powerPreference: 'high-performance',
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 0.88;
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    if (!gl) return;
 
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color('#04070e');
-    const fog = new THREE.FogExp2('#070d18', 0.022);
-    scene.fog = fog;
+    const compileShader = (type: number, src: string) => {
+      const shader = gl.createShader(type);
+      if (!shader) return null;
+      gl.shaderSource(shader, src);
+      gl.compileShader(shader);
+      if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+        gl.deleteShader(shader);
+        return null;
+      }
+      return shader;
+    };
 
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    const roomEnv = new RoomEnvironment();
-    scene.environment = pmrem.fromScene(roomEnv, 0.04).texture;
-    scene.environmentIntensity = 0.16;
-    roomEnv.dispose();
-    pmrem.dispose();
+    const vs = compileShader(gl.VERTEX_SHADER, VERT);
+    const fs = compileShader(gl.FRAGMENT_SHADER, FRAG);
+    if (!vs || !fs) return;
 
-    const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 180);
-    camera.position.set(0, 1.6, 21.5);
+    const program = gl.createProgram();
+    if (!program) return;
+    gl.attachShader(program, vs);
+    gl.attachShader(program, fs);
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return;
+    gl.useProgram(program);
 
-    // Midnight Sky Dome (#03060c zenith -> #091322 horizon)
-    const skyGeo = new THREE.SphereGeometry(110, 32, 24);
-    const skyMat = new THREE.ShaderMaterial({
-      vertexShader: SKY_VERT,
-      fragmentShader: SKY_FRAG,
-      side: THREE.BackSide,
-      depthWrite: false,
-      uniforms: {
-        uZenithColor: { value: new THREE.Color('#03060c') },
-        uHorizonColor: { value: new THREE.Color('#091322') },
-      },
-    });
-    const skyDome = new THREE.Mesh(skyGeo, skyMat);
-    scene.add(skyDome);
-
-    // Sculpted Key + Midnight Cool Fill + Rim Lighting (real shadow contrast, zero whiteout)
-    const hemiLight = new THREE.HemisphereLight('#6888b4', '#1a120d', 0.36);
-    scene.add(hemiLight);
-
-    const warmKey = new THREE.DirectionalLight('#ffd099', 1.38);
-    warmKey.position.set(11, 12, 13);
-    warmKey.castShadow = true;
-    warmKey.shadow.mapSize.set(2048, 2048);
-    warmKey.shadow.camera.near = 2;
-    warmKey.shadow.camera.far = 42;
-    warmKey.shadow.camera.left = -9.5;
-    warmKey.shadow.camera.right = 9.5;
-    warmKey.shadow.camera.top = 9.5;
-    warmKey.shadow.camera.bottom = -4.5;
-    warmKey.shadow.bias = -0.0005;
-    scene.add(warmKey);
-
-    const coolFill = new THREE.DirectionalLight('#496ea0', 0.44);
-    coolFill.position.set(-12, 6, 9);
-    scene.add(coolFill);
-
-    const midnightRim = new THREE.DirectionalLight('#7ca8df', 0.92);
-    midnightRim.position.set(-2, 10, -14);
-    scene.add(midnightRim);
-
-    // ─── Explodable 3D Taj Mahal Monument ────────────────────────────────────────
-    const taj = buildExplodableTajMahal();
-    taj.group.position.set(0, -0.35, -2.5);
-    scene.add(taj.group);
-
-    // ─── Wide Seamless Midnight Mirror Water Pool (Reflector) ─────────────────────
-    const poolGeo = new THREE.PlaneGeometry(260, 260);
-    const reflector = new Reflector(poolGeo, {
-      clipBias: 0.003,
-      textureWidth: Math.min(1024, container.clientWidth || 1024),
-      textureHeight: Math.min(1024, container.clientHeight || 768),
-      color: 0x1a2332,
-    });
-    reflector.rotation.x = -Math.PI / 2;
-    reflector.position.set(0, -1.18, 0);
-    scene.add(reflector);
-
-    // Soft horizon dark veil ring so pool edges disappear invisibly into the midnight sky
-    const horizonMistGeo = new THREE.RingGeometry(18, 120, 48);
-    horizonMistGeo.rotateX(-Math.PI / 2);
-    const horizonMistMat = new THREE.MeshBasicMaterial({
-      color: '#070e19',
-      transparent: true,
-      opacity: 0.72,
-      depthWrite: false,
-    });
-    const horizonMist = new THREE.Mesh(horizonMistGeo, horizonMistMat);
-    horizonMist.position.set(0, -1.16, -2.5);
-    scene.add(horizonMist);
-
-    // ─── Soft Billowing Mist Clouds Around Plinth Base ───────────────────────────
-    const cloudGeo = new THREE.PlaneGeometry(8.5, 4.4);
-    const cloudSpecs = [
-      { pos: [-5.6, -0.45, 0.8], seed: 1.5, op: 0.28 },
-      { pos: [5.7, -0.45, 0.5], seed: 4.2, op: 0.3 },
-      { pos: [-6.6, 0.1, -2.0], seed: 8.7, op: 0.22 },
-      { pos: [6.6, 0.1, -2.2], seed: 12.1, op: 0.22 },
-    ];
-    const cloudMats: THREE.ShaderMaterial[] = [];
-    const cloudMeshes: THREE.Mesh[] = [];
-
-    for (const c of cloudSpecs) {
-      const mat = new THREE.ShaderMaterial({
-        vertexShader: CLOUD_VERT,
-        fragmentShader: CLOUD_FRAG,
-        transparent: true,
-        depthWrite: false,
-        uniforms: {
-          uTime: { value: 0 },
-          uSeed: { value: c.seed },
-          uOpacity: { value: c.op },
-        },
-      });
-      const mesh = new THREE.Mesh(cloudGeo, mat);
-      mesh.position.set(c.pos[0], c.pos[1], c.pos[2]);
-      scene.add(mesh);
-      cloudMats.push(mat);
-      cloudMeshes.push(mesh);
-    }
-
-    // ─── Post-processing Composer ─────────────────────────────────────────────────
-    const composer = new EffectComposer(renderer);
-    composer.addPass(new RenderPass(scene, camera));
-
-    const bloomPass = new UnrealBloomPass(
-      new THREE.Vector2(container.clientWidth || 1280, container.clientHeight || 720),
-      0.16,
-      0.42,
-      1.15
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(
+      gl.ARRAY_BUFFER,
+      new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]),
+      gl.STATIC_DRAW
     );
-    composer.addPass(bloomPass);
+    const posLoc = gl.getAttribLocation(program, 'aPos');
+    gl.enableVertexAttribArray(posLoc);
+    gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
 
-    const frostPass = new ShaderPass(FROST_DISPERSION_SHADER);
-    composer.addPass(frostPass);
-    composer.addPass(new OutputPass());
+    const uniforms = {
+      uAssembled: gl.getUniformLocation(program, 'uAssembled'),
+      uExploded: gl.getUniformLocation(program, 'uExploded'),
+      uLoaded: gl.getUniformLocation(program, 'uLoaded'),
+      uTime: gl.getUniformLocation(program, 'uTime'),
+      uResolution: gl.getUniformLocation(program, 'uResolution'),
+      uImgAspect: gl.getUniformLocation(program, 'uImgAspect'),
+      uCursorScreen: gl.getUniformLocation(program, 'uCursorScreen'),
+      uCursorActive: gl.getUniformLocation(program, 'uCursorActive'),
+      uCursorBoost: gl.getUniformLocation(program, 'uCursorBoost'),
+      uExplodeGlobal: gl.getUniformLocation(program, 'uExplodeGlobal'),
+      uDiveProgress: gl.getUniformLocation(program, 'uDiveProgress'),
+      uCamShift: gl.getUniformLocation(program, 'uCamShift'),
+      uZoom: gl.getUniformLocation(program, 'uZoom'),
+    };
 
+    const textures: WebGLTexture[] = [];
+    let loadedCount = 0;
+    let imgAspect = 1376 / 768;
+    let disposed = false;
+
+    const loadTexture = (src: string, unit: number) => {
+      const img = new Image();
+      img.onload = () => {
+        if (disposed) return;
+        const tex = gl.createTexture();
+        if (!tex) return;
+        gl.activeTexture(gl.TEXTURE0 + unit);
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+        textures.push(tex);
+        if (unit === 0 && img.naturalHeight > 0) {
+          imgAspect = img.naturalWidth / img.naturalHeight;
+        }
+        loadedCount += 1;
+      };
+      img.src = src;
+    };
+
+    loadTexture('/images/taj-igloo-assembled.jpg', 0);
+    loadTexture('/images/taj-igloo-exploded.jpg', 1);
+
+    let width = 1280;
+    let height = 720;
     const handleResize = () => {
-      const w = container.clientWidth;
-      const h = container.clientHeight;
-      if (!w || !h) return;
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-      renderer.setSize(w, h, false);
-      composer.setSize(w, h);
-      bloomPass.resolution.set(w, h);
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
-
-      // Fit full plinth + 4 minarets cleanly on both desktop and mobile
-      taj.group.scale.setScalar(w < 768 ? 0.68 : 1.0);
+      const cw = container.clientWidth;
+      const ch = container.clientHeight;
+      if (!cw || !ch) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = Math.round(cw * dpr);
+      height = Math.round(ch * dpr);
+      canvas.width = width;
+      canvas.height = height;
+      gl.viewport(0, 0, width, height);
     };
     const ro = new ResizeObserver(handleResize);
     ro.observe(container);
     handleResize();
 
-    let pointerX = 0;
-    let pointerY = 0;
-    let smoothPX = 0;
-    let smoothPY = 0;
-    const onPointerMove = (e: PointerEvent) => {
-      pointerX = (e.clientX / (window.innerWidth || 1) - 0.5) * 2;
-      pointerY = -(e.clientY / (window.innerHeight || 1) - 0.5) * 2;
-    };
-    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    let targetCursorX = 0.56;
+    let targetCursorY = 0.55;
+    let smoothCursorX = 0.56;
+    let smoothCursorY = 0.55;
+    let cursorPresence = 0;
+    let cursorVelocity = 0;
+    let lastMoveTime = 0;
 
+    const onPointerMove = (e: PointerEvent) => {
+      const nx = clamp01(e.clientX / (window.innerWidth || 1));
+      const ny = clamp01(1 - e.clientY / (window.innerHeight || 1));
+      const dist = Math.hypot(nx - targetCursorX, ny - targetCursorY);
+      cursorVelocity = Math.min(1, cursorVelocity + dist * 6.5);
+      targetCursorX = nx;
+      targetCursorY = ny;
+      cursorPresence = 1;
+      lastMoveTime = performance.now();
+    };
+
+    const onPointerLeave = () => {
+      cursorPresence = 0;
+    };
+
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    document.addEventListener('mouseleave', onPointerLeave, { passive: true });
+
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let smoothOpenP = openingProgressRef.current;
+    let smoothActive = 0;
     const startTime = performance.now();
     let lastTime = startTime;
     let rafId = 0;
@@ -326,102 +363,62 @@ export function WorldCanvas3D({ openingProgressRef }: WorldCanvas3DProps) {
       const rm = reduceMotion.matches;
       const elapsed = rm ? 0 : (now - startTime) / 1000;
 
-      const targetP = THREE.MathUtils.clamp(openingProgressRef.current, 0, 1);
+      const targetP = clamp01(openingProgressRef.current);
       smoothOpenP = rm ? targetP : smoothOpenP + (targetP - smoothOpenP) * (1 - Math.exp(-dt * 8));
 
-      smoothPX += (pointerX - smoothPX) * 0.055;
-      smoothPY += (pointerY - smoothPY) * 0.055;
+      smoothCursorX += (targetCursorX - smoothCursorX) * (1 - Math.exp(-dt * 10));
+      smoothCursorY += (targetCursorY - smoothCursorY) * (1 - Math.exp(-dt * 10));
+      cursorVelocity *= Math.exp(-dt * 4.5);
 
-      // 1. Explode all 3D Taj Mahal tiers smoothly across 0.06 -> 0.72 scroll progress
-      const explodeGlobal = THREE.MathUtils.smoothstep(smoothOpenP, 0.05, 0.72);
-      for (let i = 0; i < taj.parts.length; i++) {
-        const part = taj.parts[i];
-        const span = Math.max(0.05, part.phaseEnd - part.phaseStart);
-        const localT = THREE.MathUtils.smoothstep(explodeGlobal, part.phaseStart, part.phaseEnd);
-        const floatY =
-          !rm && explodeGlobal > 0.05
-            ? Math.sin(elapsed * 0.85 + i * 0.7) * 0.05 * localT
-            : 0;
+      const idleSeconds = (now - lastMoveTime) / 1000;
+      const diveProgress = smoothstep(0.68, 1.0, smoothOpenP);
+      const explodeGlobal = smoothstep(0.04, 0.7, smoothOpenP);
 
-        part.object.position
-          .copy(part.basePos)
-          .addScaledVector(part.explodeDelta, localT);
-        part.object.position.y += floatY;
+      // Keep cursor field responsive while exploring assembled monument; gently fade during Hero entry
+      const desiredActive =
+        lastMoveTime === 0
+          ? 0
+          : cursorPresence * (idleSeconds > 5.5 ? 0.35 : 1.0) * (1 - diveProgress);
+      smoothActive += (desiredActive - smoothActive) * (1 - Math.exp(-dt * 6.5));
 
-        part.object.rotation.set(
-          part.rotDelta.x * localT,
-          part.rotDelta.y * localT,
-          part.rotDelta.z * localT
-        );
+      const zoom = 1.0 + explodeGlobal * 0.065 + diveProgress * 0.72;
+      const camShiftX = rm
+        ? 0
+        : (smoothCursorX - 0.5) * 0.55 * smoothActive + Math.sin(elapsed * 0.4) * 0.14;
+      const camShiftY = rm
+        ? 0
+        : (smoothCursorY - 0.5) * 0.32 * smoothActive + explodeGlobal * 0.22;
 
-        // Reveal small suspended stone fragments only once explosion begins
-        if (i >= taj.parts.length - 28) {
-          const fragScale = THREE.MathUtils.smoothstep(localT, 0.05, 0.5) * 0.95;
-          part.object.scale.setScalar(Math.max(0.001, fragScale * (1 - THREE.MathUtils.smoothstep(smoothOpenP, 0.72, 0.96))));
-        }
-        void span;
-      }
-
-      // 2. Camera framing: Assembled wide mirror shot -> Exploded elevation -> Arch dive into Hero
-      const frameExplodeT = THREE.MathUtils.smoothstep(smoothOpenP, 0.05, 0.7);
-      const diveThroughT = THREE.MathUtils.smoothstep(smoothOpenP, 0.68, 1.0);
-
-      const camZ =
-        THREE.MathUtils.lerp(21.5, 19.2, frameExplodeT) - diveThroughT * 17.0;
-      const camY =
-        THREE.MathUtils.lerp(1.55, 2.55, frameExplodeT) - diveThroughT * 1.4;
-      const lookY =
-        THREE.MathUtils.lerp(2.55, 3.35, frameExplodeT) - diveThroughT * 2.2;
-
-      const parallaxScale = 1 - diveThroughT * 0.75;
-      camera.position.set(
-        rm ? 0 : smoothPX * 0.85 * parallaxScale,
-        camY + (rm ? 0 : smoothPY * 0.28 * parallaxScale),
-        camZ
-      );
-      camera.lookAt(0, lookY, -2.5);
-      skyDome.position.copy(camera.position);
-
-      // Cloud swell during explosion & fade before Hero
-      const cloudFade = 1 - THREE.MathUtils.smoothstep(smoothOpenP, 0.72, 0.96);
-      for (let i = 0; i < cloudMats.length; i++) {
-        cloudMats[i].uniforms.uTime.value = elapsed;
-        cloudMats[i].uniforms.uOpacity.value =
-          (cloudSpecs[i].op + explodeGlobal * 0.18) * cloudFade;
-        cloudMeshes[i].scale.setScalar(1 + explodeGlobal * 0.35);
-      }
-
-      taj.archLight.intensity = 2.4 + explodeGlobal * 2.0;
-      bloomPass.strength = 0.16 + diveThroughT * 0.2;
-
-      // Chromatic frost dispersion at the Hero transition threshold
-      const dispBell = Math.sin(
-        Math.PI * THREE.MathUtils.clamp((smoothOpenP - 0.52) / 0.45, 0, 1)
-      );
-      frostPass.uniforms.uDispersion.value = rm ? 0 : dispBell * 0.88;
-      frostPass.uniforms.uTime.value = elapsed;
-      frostPass.uniforms.uGrain.value = rm ? 0 : 0.018;
-
-      composer.render();
+      gl.useProgram(program);
+      gl.uniform1i(uniforms.uAssembled, 0);
+      gl.uniform1i(uniforms.uExploded, 1);
+      gl.uniform1f(uniforms.uLoaded, loadedCount >= 2 ? 1 : 0);
+      gl.uniform1f(uniforms.uTime, elapsed);
+      gl.uniform2f(uniforms.uResolution, width, height);
+      gl.uniform1f(uniforms.uImgAspect, imgAspect);
+      gl.uniform2f(uniforms.uCursorScreen, smoothCursorX, smoothCursorY);
+      gl.uniform1f(uniforms.uCursorActive, rm ? 0 : smoothActive);
+      gl.uniform1f(uniforms.uCursorBoost, rm ? 0 : cursorVelocity);
+      gl.uniform1f(uniforms.uExplodeGlobal, explodeGlobal);
+      gl.uniform1f(uniforms.uDiveProgress, diveProgress);
+      gl.uniform2f(uniforms.uCamShift, camShiftX, camShiftY);
+      gl.uniform1f(uniforms.uZoom, zoom);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     };
 
     rafId = requestAnimationFrame(animate);
 
     return () => {
+      disposed = true;
       cancelAnimationFrame(rafId);
       ro.disconnect();
       window.removeEventListener('pointermove', onPointerMove);
-      skyGeo.dispose();
-      skyMat.dispose();
-      taj.dispose();
-      poolGeo.dispose();
-      reflector.dispose();
-      horizonMistGeo.dispose();
-      horizonMistMat.dispose();
-      cloudGeo.dispose();
-      cloudMats.forEach((m) => m.dispose());
-      composer.dispose();
-      renderer.dispose();
+      document.removeEventListener('mouseleave', onPointerLeave);
+      textures.forEach((t) => gl.deleteTexture(t));
+      gl.deleteBuffer(buf);
+      gl.deleteShader(vs);
+      gl.deleteShader(fs);
+      gl.deleteProgram(program);
     };
   }, [openingProgressRef]);
 
