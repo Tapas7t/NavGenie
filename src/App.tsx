@@ -1,0 +1,112 @@
+import { useEffect, useRef, useState } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import Lenis from 'lenis';
+import { WorldCanvas3D } from './components/WorldCanvas3D';
+import { OpeningSection } from './components/OpeningSection';
+import { Navbar } from './components/Navbar';
+import { HeroSection } from './components/HeroSection';
+
+gsap.registerPlugin(ScrollTrigger);
+
+export default function App() {
+  const openingSectionRef = useRef<HTMLElement | null>(null);
+  const openingProgressRef = useRef(0);
+  const lenisRef = useRef<Lenis | null>(null);
+  const [openingProgress, setOpeningProgress] = useState(0);
+
+  useEffect(() => {
+    const lenis = new Lenis({
+      lerp: 0.085,
+      smoothWheel: true,
+    });
+    lenisRef.current = lenis;
+    lenis.on('scroll', ScrollTrigger.update);
+
+    const onTick = (time: number) => {
+      lenis.raf(time * 1000);
+    };
+    gsap.ticker.add(onTick);
+    gsap.ticker.lagSmoothing(0);
+
+    const st = ScrollTrigger.create({
+      trigger: openingSectionRef.current,
+      start: 'top top',
+      end: 'bottom bottom',
+      scrub: true,
+      onUpdate: (self) => {
+        openingProgressRef.current = self.progress;
+        setOpeningProgress(self.progress);
+      },
+    });
+
+    return () => {
+      st.kill();
+      gsap.ticker.remove(onTick);
+      lenis.destroy();
+      lenisRef.current = null;
+    };
+  }, []);
+
+  const scrollToId = (id: string) => {
+    if (id === 'top') {
+      if (lenisRef.current) lenisRef.current.scrollTo(0, { duration: 1.5 });
+      else window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (lenisRef.current) {
+      lenisRef.current.scrollTo(el, { duration: 1.45 });
+    } else {
+      el.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
+  const heroReveal = Math.max(0, Math.min(1, (openingProgress - 0.68) / 0.32));
+  const navVisible = openingProgress > 0.72;
+
+  return (
+    <div className="relative min-h-screen bg-[#07080c] text-[#f4f1ea]">
+      {/* Fixed Shared 3D WebGL Stage */}
+      <WorldCanvas3D openingProgressRef={openingProgressRef} />
+
+      {/* Minimal Navbar (revealed smoothly as Section 1 unlocks into Hero) */}
+      <Navbar visible={navVisible} onScrollTo={scrollToId} />
+
+      {/* Vertical Scrollable Sections */}
+      <main className="relative z-10">
+        {/* SECTION 1: Opening Animation (Pure Igloo Void + Crystal Compass Portal) */}
+        <OpeningSection
+          sectionRef={openingSectionRef}
+          progress={openingProgress}
+          onSkipToHero={() => scrollToId('section-hero')}
+        />
+
+        {/* SECTION 2: Hero (Main Identity / Navbar / Atmospheric Video + CTA) */}
+        <HeroSection
+          revealProgress={heroReveal}
+          onDiscoverClick={() => scrollToId('section-discover')}
+          onReplayOpening={() => scrollToId('top')}
+        />
+
+        {/* SECTION 3 Landing Placeholder (Next section we will discuss & build) */}
+        <section
+          id="section-discover"
+          aria-label="Discover India Placeholder"
+          className="relative flex min-h-[70vh] flex-col items-center justify-center border-t border-white/10 bg-[#07080c] px-6 text-center"
+        >
+          <span className="font-mono-coord rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-[11px] uppercase tracking-[0.22em] text-[#f39419]">
+            Section 03 · Next Up
+          </span>
+          <h3 className="font-display mt-5 text-3xl sm:text-5xl text-white">
+            Discover India — Proper 3D GeoJSON Map + 4K Monoliths
+          </h3>
+          <p className="mt-3 max-w-lg text-sm text-white/60">
+            Once you approve Section 1 &amp; Section 2, we&apos;ll build Section 3 right here with real India GeoJSON borders and rising 4K destination monoliths.
+          </p>
+        </section>
+      </main>
+    </div>
+  );
+}
