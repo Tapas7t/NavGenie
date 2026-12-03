@@ -106,10 +106,11 @@ export function DiscoverSection({ onLightZoneChange }: DiscoverSectionProps) {
       // Notify Navbar cleanly when light curtain/stage covers the top bar.
       // Variant 1A keeps desktop light theme seamlessly across Beat 2/3 AND the #f4f5f8 Lusion video panel!
       const isMobile = window.innerWidth < 768;
+      const elRect = el.getBoundingClientRect();
       const mobileBannerTop = mobileVideoBannerRef.current?.getBoundingClientRect().top ?? 9999;
       const isLight = isMobile
-        ? el.getBoundingClientRect().top <= 80 && mobileBannerTop > 80
-        : smoothP >= 0.24;
+        ? elRect.top <= 80 && mobileBannerTop > 80
+        : smoothP >= 0.24 && elRect.bottom > 80;
       if (isLight !== lightZoneRef.current) {
         lightZoneRef.current = isLight;
         onLightZoneChange?.(isLight);

@@ -9,6 +9,7 @@ import { HeroSection } from './components/HeroSection';
 import { ManifestoCloudSection } from './components/ManifestoCloudSection';
 import { DiscoverSection } from './components/DiscoverSection';
 import { FeaturedToursSection } from './components/FeaturedToursSection';
+import { JourneyPlanSection } from './components/JourneyPlanSection';
 import { ExploreToursPage } from './components/ExploreToursPage';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -170,20 +171,23 @@ export default function App() {
           onActiveChange={setSection4InView}
         />
 
-        {/* SECTION 5 Placeholder (Meet Your AI Companion) */}
+        {/* SECTION 5: How We Plan Your Journey (Frosted Dossier Interactive Lookbook) */}
+        <JourneyPlanSection />
+
+        {/* SECTION 6 Placeholder (Meet Your AI Companion) */}
         <section
           id="section-companion"
           aria-label="Meet Your AI Companion Placeholder"
           className="relative z-30 flex min-h-[70vh] flex-col items-center justify-center border-t border-white/10 bg-[#07080c] px-6 text-center"
         >
           <span className="font-mono-coord rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-[11px] uppercase tracking-[0.22em] text-[#f39419]">
-            Section 05 · Next Up
+            Section 06 · Next Up
           </span>
           <h3 className="font-display mt-5 text-3xl sm:text-5xl text-white">
             Meet Your AI Companion
           </h3>
           <p className="mt-3 max-w-lg text-sm text-white/60">
-            With Section 4&apos;s featured India circuits and Tour catalog locked in, we&apos;ll build Section 5 right here next.
+            With Section 5&apos;s journey planning dossier live above, we&apos;ll craft Section 6 right here next.
           </p>
         </section>
       </main>
