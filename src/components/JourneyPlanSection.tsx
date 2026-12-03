@@ -83,7 +83,7 @@ export function JourneyPlanSection({ onActiveChange }: JourneyPlanSectionProps) 
       {/* Matching Section 4 Studio Alabaster & Warm Sunlit Off-White Caustics */}
       <CausticsBackground className="absolute inset-0 -z-10 pointer-events-none" />
       <div
-        className="absolute inset-x-0 top-0 h-32 -z-10 pointer-events-none bg-gradient-to-b from-[#f4f5f8] via-[#f4f5f8]/70 to-transparent"
+        className="absolute inset-x-0 top-0 h-20 -z-10 pointer-events-none bg-gradient-to-b from-[#f4f5f8]/85 via-[#f4f5f8]/40 to-transparent"
         aria-hidden="true"
       />
       <div
