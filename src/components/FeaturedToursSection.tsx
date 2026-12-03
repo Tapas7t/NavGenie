@@ -27,6 +27,12 @@ export function FeaturedToursSection({
   const [customTitle, setCustomTitle] = useState<string | undefined>(undefined);
   const [customOpen, setCustomOpen] = useState(false);
 
+  // Trigger AIDesigner caustics scan when Section 4 mounts (e.g. returning from #tours)
+  useEffect(() => {
+    const w = window as unknown as { AIFX?: { rescan?: () => void } };
+    w.AIFX?.rescan?.();
+  }, []);
+
   // Sync light-theme Navbar cleanly whenever Section 4 is under the header
   useEffect(() => {
     const el = sectionRef.current;
@@ -112,9 +118,36 @@ export function FeaturedToursSection({
       ref={sectionRef}
       id="section-routes"
       aria-label="Featured India Tours"
-      className="relative z-30 bg-[#f4f5f8] text-[#14161a] px-6 sm:px-12 lg:px-16 pt-20 sm:pt-24 pb-28 sm:pb-36 overflow-x-clip"
+      className="relative isolate z-30 bg-[#f4f5f8] text-[#14161a] px-6 sm:px-12 lg:px-16 pt-20 sm:pt-24 pb-28 sm:pb-36 overflow-x-clip"
     >
-      <div className="mx-auto max-w-[1360px]">
+      {/* Section 4 Only: Studio Alabaster & Warm Sunlit Off-White Caustics */}
+      <div
+        data-aifx="caustics"
+        data-aifx-colors="#e3e0d8,#ebe9e3,#f4f5f8,#faebd6,#ffffff"
+        data-aifx-bg="#f4f5f8"
+        data-aifx-bg-alpha="0.95"
+        data-aifx-speed="0.34"
+        data-aifx-scale="0.88"
+        data-aifx-intensity="0.85"
+        data-aifx-dispersion="0.16"
+        data-aifx-rays="0.45"
+        data-aifx-depth="0.22"
+        data-aifx-wobble="0.55"
+        data-aifx-mouse="0.55"
+        className="absolute inset-0 -z-10 pointer-events-none"
+        aria-hidden="true"
+      />
+      {/* Top & bottom soft seams blending seamlessly with Section 3's #f4f5f8 handoff */}
+      <div
+        className="absolute inset-x-0 top-0 h-32 -z-10 pointer-events-none bg-gradient-to-b from-[#f4f5f8] via-[#f4f5f8]/70 to-transparent"
+        aria-hidden="true"
+      />
+      <div
+        className="absolute inset-x-0 bottom-0 h-28 -z-10 pointer-events-none bg-gradient-to-t from-[#f4f5f8] to-transparent"
+        aria-hidden="true"
+      />
+
+      <div className="relative z-10 mx-auto max-w-[1360px]">
         {/* Header Row: Pill + Bold Display Headline & View All Tours CTA */}
         <div className="mb-14 sm:mb-16">
           <div className="inline-flex items-center gap-2 rounded-full border border-[#14161a]/12 bg-white px-4 py-1.5 shadow-[0_2px_10px_rgba(0,0,0,0.03)] mb-5">
