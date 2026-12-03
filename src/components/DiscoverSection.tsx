@@ -11,11 +11,11 @@ interface DiscoverSectionProps {
 }
 
 const CURTAIN_COLS = [
-  { delay: 0.1, span: 0.15 },
-  { delay: 0.15, span: 0.15 },
-  { delay: 0.11, span: 0.15 },
-  { delay: 0.17, span: 0.15 },
   { delay: 0.13, span: 0.15 },
+  { delay: 0.18, span: 0.15 },
+  { delay: 0.14, span: 0.15 },
+  { delay: 0.2, span: 0.15 },
+  { delay: 0.16, span: 0.15 },
 ];
 
 function clamp01(v: number): number {
@@ -43,6 +43,7 @@ export function DiscoverSection({ onLightZoneChange }: DiscoverSectionProps) {
   const bgWrapRef = useRef<HTMLDivElement>(null);
   const bgImgRef = useRef<HTMLImageElement>(null);
   const openerRef = useRef<HTMLDivElement>(null);
+  const openerContentRef = useRef<HTMLDivElement>(null);
   const openerImgRef = useRef<HTMLImageElement>(null);
   const curtainWrapRef = useRef<HTMLDivElement>(null);
   const curtainColRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -98,23 +99,38 @@ export function DiscoverSection({ onLightZoneChange }: DiscoverSectionProps) {
         : smoothP + (target - smoothP) * (1 - Math.exp(-dt * 11));
 
       // Notify Navbar cleanly only when crossing light-surface threshold (bright curtain covering top sky)
-      const isLight = smoothP >= 0.21;
+      const isLight = smoothP >= 0.24;
       if (isLight !== lightZoneRef.current) {
         lightZoneRef.current = isLight;
         onLightZoneChange?.(isLight);
       }
 
-      const curtainDone = smoothP >= 0.32;
-      const openerOpacity = 1 - smoothstep(0.14, 0.28, smoothP);
-      const openerScale = 1 + smoothstep(0.0, 0.26, smoothP) * 0.045;
-      const trackT = smoothstep(0.2, 0.995, smoothP);
+      const curtainDone = smoothP >= 0.355;
+      const openerOpacity = 1 - smoothstep(0.18, 0.31, smoothP);
+      const openerScale = 1 + smoothstep(0.0, 0.3, smoothP) * 0.045;
+
+      // Option A: Opener text glides up from the bottom of the screen, pauses cleanly to read,
+      // then drifts upward and clears before the 3D glacier curtains reveal the dark Beat 3 title.
+      const enterT = smoothstep(0.0, 0.12, smoothP);
+      const exitT = smoothstep(0.15, 0.25, smoothP);
+      const contentYVh = reduceMotion.matches
+        ? 0
+        : (1 - enterT) * 34 - exitT * 20;
+      const contentOpacity = reduceMotion.matches
+        ? 1 - exitT
+        : (0.55 + enterT * 0.45) * (1 - exitT);
+
+      const trackT = smoothstep(0.24, 0.995, smoothP);
 
       const { stageW, trackW } = dimsRef.current;
       const startX = stageW * 0.72;
       const endX = -(trackW - stageW);
       const trackX = startX + (endX - startX) * trackT;
-      const cardsVisible = smoothP > 0.18;
-      const headerOpacity = cardsVisible ? 1 - smoothstep(0.84, 0.94, smoothP) : 0;
+      const cardsVisible = smoothP > 0.22;
+      const headerInT = smoothstep(0.28, 0.36, smoothP);
+      const headerOutT = smoothstep(0.84, 0.94, smoothP);
+      const headerOpacity = headerInT * (1 - headerOutT);
+      const headerYPx = reduceMotion.matches ? 0 : (1 - headerInT) * 28 - headerOutT * 16;
 
       // 1. Bright 3D-textured glacial backdrop
       if (bgWrapRef.current) {
@@ -129,15 +145,19 @@ export function DiscoverSection({ onLightZoneChange }: DiscoverSectionProps) {
         openerRef.current.style.opacity = openerOpacity.toFixed(3);
         openerRef.current.style.visibility = openerOpacity > 0.01 ? 'visible' : 'hidden';
       }
+      if (openerContentRef.current) {
+        openerContentRef.current.style.transform = `translate3d(0, ${contentYVh.toFixed(2)}vh, 0)`;
+        openerContentRef.current.style.opacity = contentOpacity.toFixed(3);
+      }
       if (openerImgRef.current) {
         openerImgRef.current.style.transform = `scale(${openerScale.toFixed(4)})`;
       }
 
-      // 3. Beat 2 Vertical 3D-Textured Curtain Columns (stays hidden offscreen below 104% until p > 0.10!)
+      // 3. Beat 2 Vertical 3D-Textured Curtain Columns (stays hidden offscreen below 104% until p > 0.12)
       if (curtainWrapRef.current) {
-        curtainWrapRef.current.style.visibility = !curtainDone && smoothP > 0.09 ? 'visible' : 'hidden';
+        curtainWrapRef.current.style.visibility = !curtainDone && smoothP > 0.12 ? 'visible' : 'hidden';
       }
-      if (!curtainDone && smoothP > 0.09) {
+      if (!curtainDone && smoothP > 0.12) {
         CURTAIN_COLS.forEach((col, idx) => {
           const elCol = curtainColRefs.current[idx];
           if (!elCol) return;
@@ -150,6 +170,7 @@ export function DiscoverSection({ onLightZoneChange }: DiscoverSectionProps) {
       // 4. Beat 3 Header + Right-to-Left Oval Portals + Section 4 Off-White Landing Panel
       if (headerRef.current) {
         headerRef.current.style.opacity = headerOpacity.toFixed(3);
+        headerRef.current.style.transform = `translate3d(0, ${headerYPx.toFixed(1)}px, 0)`;
       }
       if (trackWrapRef.current) {
         trackWrapRef.current.style.opacity = cardsVisible ? '1' : '0';
@@ -257,10 +278,14 @@ export function DiscoverSection({ onLightZoneChange }: DiscoverSectionProps) {
             }}
           />
 
-          <div className="relative z-10 mx-auto flex max-w-5xl w-full flex-col items-center text-center">
-            <div className="inline-flex items-center gap-2.5 rounded-full border border-white/25 bg-black/30 backdrop-blur-md px-4 py-1.5 mb-5">
+          <div
+            ref={openerContentRef}
+            className="relative z-10 mx-auto flex max-w-5xl w-full flex-col items-center text-center will-change-transform"
+            style={{ transform: 'translate3d(0, 34vh, 0)', opacity: 0.55 }}
+          >
+            <div className="inline-flex items-center gap-2.5 rounded-full border border-white/25 bg-black/30 backdrop-blur-md px-5 py-2 mb-6">
               <span className="h-1.5 w-1.5 rounded-full bg-[#f39419]" />
-              <span className="font-mono-coord text-[10px] uppercase tracking-[0.28em] text-[#f4f1ea]">
+              <span className="font-mono-coord text-[11px] uppercase tracking-[0.28em] text-[#f4f1ea]">
                 03 // INDIA EXPEDITIONS
               </span>
             </div>
@@ -268,8 +293,8 @@ export function DiscoverSection({ onLightZoneChange }: DiscoverSectionProps) {
             <h2
               className="font-medium tracking-[-0.03em] leading-[1.02] text-white"
               style={{
-                fontSize: 'clamp(42px, 5.2vw, 76px)',
-                textShadow: '0 6px 32px rgba(0, 0, 0, 0.45)',
+                fontSize: 'clamp(48px, 6.2vw, 94px)',
+                textShadow: '0 6px 34px rgba(0, 0, 0, 0.48)',
               }}
             >
               Discover{' '}
@@ -280,7 +305,7 @@ export function DiscoverSection({ onLightZoneChange }: DiscoverSectionProps) {
             </h2>
 
             <p
-              className="mt-6 max-w-md text-sm sm:text-[15px] leading-relaxed text-white"
+              className="mt-6 max-w-xl text-base sm:text-[17px] leading-relaxed text-white"
               style={{
                 textShadow:
                   '0 2px 18px rgba(0, 0, 0, 0.72), 0 1px 4px rgba(0, 0, 0, 0.58)',
@@ -323,12 +348,12 @@ export function DiscoverSection({ onLightZoneChange }: DiscoverSectionProps) {
         {/* Beat 3 Heading: Sharp Obsidian Ink over Bright 3D Textured Stage */}
         <div
           ref={headerRef}
-          className="pointer-events-none absolute inset-x-0 top-[10.5vh] z-25 mx-auto text-center px-6 opacity-0"
+          className="pointer-events-none absolute inset-x-0 top-[8.5vh] z-25 mx-auto text-center px-6 opacity-0 will-change-transform"
         >
           <h2
-            className="font-medium tracking-[-0.03em] leading-[1.04] text-[#0d1118]"
+            className="font-medium tracking-[-0.03em] leading-[1.03] text-[#0d1118]"
             style={{
-              fontSize: 'clamp(30px, 3.4vw, 50px)',
+              fontSize: 'clamp(36px, 4.2vw, 62px)',
               textShadow:
                 '0 2px 22px rgba(244, 241, 234, 0.92), 0 0 6px rgba(244, 241, 234, 0.8)',
             }}
@@ -460,16 +485,19 @@ export function DiscoverSection({ onLightZoneChange }: DiscoverSectionProps) {
         }}
       >
         <div className="text-center mb-10">
-          <span className="font-mono-coord text-[10px] uppercase tracking-[0.28em] text-[#b45309]">
+          <span className="font-mono-coord text-[11px] uppercase tracking-[0.28em] text-[#b45309]">
             03 // INDIA EXPEDITIONS
           </span>
-          <h2 className="mt-3 text-4xl font-medium tracking-[-0.03em] leading-[1.02] text-[#0d1118]">
+          <h2 className="mt-3 text-[42px] sm:text-5xl font-medium tracking-[-0.03em] leading-[1.02] text-[#0d1118]">
             Discover{' '}
             <span className="font-display italic font-normal text-[#b45309]">
               Adventures
             </span>
             <span className="block mt-1">That Fit You</span>
           </h2>
+          <p className="mt-4 max-w-sm mx-auto text-[15px] leading-relaxed text-[#0d1118]/75">
+            From bright Himalayan cold deserts to sandstone forts and monsoon lagoons — glide through India’s flagship expeditions.
+          </p>
         </div>
 
         <div className="flex gap-6 overflow-x-auto snap-x snap-mandatory pb-4 -mx-5 px-8">
