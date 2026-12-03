@@ -22,7 +22,8 @@ export default function App() {
 
   useEffect(() => {
     const lenis = new Lenis({
-      lerp: 0.085,
+      lerp: 0.062,
+      wheelMultiplier: 0.9,
       smoothWheel: true,
     });
     lenisRef.current = lenis;
@@ -34,6 +35,7 @@ export default function App() {
     gsap.ticker.add(onTick);
     gsap.ticker.lagSmoothing(0);
 
+    let lastQuantized = -1;
     const st = ScrollTrigger.create({
       trigger: openingSectionRef.current,
       start: 'top top',
@@ -41,7 +43,11 @@ export default function App() {
       scrub: true,
       onUpdate: (self) => {
         openingProgressRef.current = self.progress;
-        setOpeningProgress(self.progress);
+        const q = Math.round(self.progress * 200) / 200;
+        if (q !== lastQuantized) {
+          lastQuantized = q;
+          setOpeningProgress(self.progress);
+        }
       },
     });
 
@@ -108,7 +114,7 @@ export default function App() {
         />
 
         {/* SECTION 3 -> Horizontal Entry Into SECTION 4 */}
-        <DiscoverSection onEnterSection4={setDiscoverTailLight} />
+        <DiscoverSection onLightZoneChange={setDiscoverTailLight} />
 
         {/* SECTION 4: Off-White Spatial Route Canvas & Live Scroll Flight Telemetry */}
         <FlightRouteSection

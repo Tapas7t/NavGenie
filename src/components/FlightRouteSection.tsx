@@ -119,14 +119,15 @@ export function FlightRouteSection({
 }: FlightRouteSectionProps) {
   const sectionRef = useRef<HTMLElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
+  const beaconRef = useRef<SVGGElement>(null);
+  const targetProgRef = useRef(0);
 
-  const [scrollProg, setScrollProg] = useState(0);
   const [routeIdx, setRouteIdx] = useState(0);
   const [filmPreviewOpen, setFilmPreviewOpen] = useState(false);
 
   const route = ROUTES[routeIdx];
-  const beaconT = Math.max(0.06, Math.min(0.96, scrollProg));
-  const [bx, by] = evalQuad(route.startPt, route.ctrlPt, route.endPt, beaconT);
+  const routeRef = useRef(route);
+  routeRef.current = route;
 
   useEffect(() => {
     const track = trackRef.current;
@@ -139,7 +140,7 @@ export function FlightRouteSection({
       end: 'bottom bottom',
       scrub: true,
       onUpdate: (self) => {
-        setScrollProg(self.progress);
+        targetProgRef.current = self.progress;
       },
     });
 
@@ -153,7 +154,32 @@ export function FlightRouteSection({
       onLeaveBack: () => onActiveChange?.(false),
     });
 
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let smoothP = targetProgRef.current;
+    let lastTime = performance.now();
+    let rafId = 0;
+
+    const tick = (now: number) => {
+      rafId = requestAnimationFrame(tick);
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+      lastTime = now;
+
+      const target = targetProgRef.current;
+      smoothP = reduceMotion.matches
+        ? target
+        : smoothP + (target - smoothP) * (1 - Math.exp(-dt * 10));
+
+      const beaconT = Math.max(0.06, Math.min(0.96, smoothP));
+      const r = routeRef.current;
+      const [bx, by] = evalQuad(r.startPt, r.ctrlPt, r.endPt, beaconT);
+      if (beaconRef.current) {
+        beaconRef.current.setAttribute('transform', `translate(${bx.toFixed(1)}, ${by.toFixed(1)})`);
+      }
+    };
+    rafId = requestAnimationFrame(tick);
+
     return () => {
+      cancelAnimationFrame(rafId);
       stTrack.kill();
       stTheme.kill();
     };
@@ -322,7 +348,7 @@ export function FlightRouteSection({
                   <circle cx={route.endPt[0]} cy={route.endPt[1]} r="5" fill="#d97706" />
 
                   {/* Live Scroll-Tracked Aircraft / Waypoint Beacon */}
-                  <g transform={`translate(${bx}, ${by})`}>
+                  <g ref={beaconRef} transform={`translate(${route.startPt[0]}, ${route.startPt[1]})`}>
                     <circle r="24" fill="rgba(217, 119, 6, 0.14)" />
                     <circle
                       r="15"
