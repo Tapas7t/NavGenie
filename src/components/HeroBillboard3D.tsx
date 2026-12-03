@@ -62,7 +62,7 @@ vec2 toCoverUv(vec2 screenUv) {
     uv.y = (uv.y - 0.52) * scaleY + 0.52;
   } else {
     float scaleX = screenAspect / uImgAspect;
-    float focusX = mix(0.5, 0.70, clamp(1.0 - screenAspect / 1.35, 0.0, 1.0));
+    float focusX = mix(0.5, 0.78, clamp(1.0 - screenAspect / 1.35, 0.0, 1.0));
     uv.x = (uv.x - focusX) * scaleX + focusX;
   }
   return uv;
