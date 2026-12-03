@@ -181,14 +181,14 @@ void main() {
     float skyZone = smoothstep(0.32, 0.72, camUv.y) * (1.0 - smoothstep(0.84, 1.0, camUv.y));
     float skyVisibility = 1.0 - smoothstep(0.14, 0.32, luma);
     if (skyZone * skyVisibility > 0.01) {
-      vec4 skyClouds = renderCloudLayer(camUv, vec2(3.6, 5.2), vec2(-uTime * 0.018, uTime * 0.004), 0.50, 0.28);
+      vec4 skyClouds = renderCloudLayer(camUv, vec2(3.6, 5.2), vec2(-uTime * 0.008, uTime * 0.002), 0.50, 0.28);
       baseCol = mix(baseCol, skyClouds.rgb, skyClouds.a * skyZone * skyVisibility * 0.56 * bgFade);
     }
 
     float bankHeight = exp(-pow((camUv.y - 0.235) * 9.5, 2.0));
     if (bankHeight > 0.015) {
       float bankFlanks = smoothstep(0.52, 0.10, camUv.x) + smoothstep(0.76, 0.98, camUv.x) * 0.65;
-      vec4 bankClouds = renderCloudLayer(camUv, vec2(4.4, 7.5), vec2(-uTime * 0.032 + 2.1, -uTime * 0.006), 0.44, 0.30);
+      vec4 bankClouds = renderCloudLayer(camUv, vec2(4.4, 7.5), vec2(-uTime * 0.014 + 2.1, -uTime * 0.003), 0.44, 0.30);
       vec3 warmBankCloud = mix(bankClouds.rgb, vec3(0.76, 0.56, 0.36), explodeFactor * 0.35 * smoothstep(0.0, 0.5, camUv.x));
       float bankAlpha = bankClouds.a * bankHeight * clamp(bankFlanks, 0.16, 1.0) * (0.48 + explodeFactor * 0.22) * bgFade;
       baseCol = mix(baseCol, warmBankCloud, clamp(bankAlpha, 0.0, 0.78));
@@ -198,7 +198,7 @@ void main() {
       float refVis = (1.0 - smoothstep(0.08, 0.26, luma)) * waterMask;
       if (refVis > 0.01) {
         vec2 refUv = vec2(camUv.x, 0.36 - camUv.y);
-        vec4 refClouds = renderCloudLayer(refUv, vec2(3.8, 5.6), vec2(-uTime * 0.022 + 1.0, uTime * 0.005), 0.48, 0.28);
+        vec4 refClouds = renderCloudLayer(refUv, vec2(3.8, 5.6), vec2(-uTime * 0.01 + 1.0, uTime * 0.002), 0.48, 0.28);
         baseCol = mix(baseCol, refClouds.rgb * 0.75, refClouds.a * refVis * 0.36 * bgFade);
       }
     }
@@ -228,26 +228,26 @@ void main() {
     return;
   }
 
-  // Radial flying coordinates: clouds expand past camera edges as scroll advances
+  // Slow billowing radial flight coordinates
   float screenAspect = uResolution.x / max(1.0, uResolution.y);
   vec2 centered = vUv - vec2(0.51, 0.48);
   vec2 aspectCentered = vec2(centered.x * screenAspect, centered.y);
-  float flyScale = 1.0 / (1.0 + uDiveProgress * 1.35);
-  vec2 flyUvFar = centered * (0.85 + 0.35 * flyScale) + vec2(0.5);
-  vec2 flyUvNear = centered * flyScale * 0.72 + vec2(0.5);
+  float flyScale = 1.0 / (1.0 + uDiveProgress * 0.78);
+  vec2 flyUvFar = centered * (0.88 + 0.30 * flyScale) + vec2(0.5);
+  vec2 flyUvNear = centered * flyScale * 0.76 + vec2(0.5);
 
-  // Two opposing billowing volumetric cloud banks surging inward, then parting outward
+  // Two opposing slow billowing volumetric cloud banks surging inward, then gently parting
   vec4 farClouds = renderCloudLayer(
     flyUvFar,
     vec2(2.8 * screenAspect, 2.8),
-    vec2(-uTime * 0.025, uDiveProgress * 0.14),
+    vec2(-uTime * 0.011, uDiveProgress * 0.07),
     0.34,
     0.34
   );
   vec4 nearClouds = renderCloudLayer(
     flyUvNear,
     vec2(1.9 * screenAspect, 1.9),
-    vec2(uTime * 0.032 + 5.4, -uDiveProgress * 0.22),
+    vec2(uTime * 0.014 + 5.4, -uDiveProgress * 0.11),
     0.26,
     0.38
   );
@@ -446,14 +446,15 @@ export function WorldCanvas3D({ openingProgressRef }: WorldCanvas3DProps) {
       const elapsed = rm ? 0 : (now - startTime) / 1000;
 
       const targetP = clamp01(openingProgressRef.current);
-      smoothOpenP = rm ? targetP : smoothOpenP + (targetP - smoothOpenP) * (1 - Math.exp(-dt * 8.5));
+      const dampSpeed = smoothOpenP > 0.5 ? 5.2 : 8.5;
+      smoothOpenP = rm ? targetP : smoothOpenP + (targetP - smoothOpenP) * (1 - Math.exp(-dt * dampSpeed));
 
       smoothCursorX += (targetCursorX - smoothCursorX) * (1 - Math.exp(-dt * 10));
       smoothCursorY += (targetCursorY - smoothCursorY) * (1 - Math.exp(-dt * 10));
 
       const idleSeconds = (now - lastMoveTime) / 1000;
-      const explodeProgress = smoothstep(0.03, 0.66, smoothOpenP);
-      const diveProgress = smoothstep(0.64, 1.0, smoothOpenP);
+      const explodeProgress = smoothstep(0.03, 0.56, smoothOpenP);
+      const diveProgress = smoothstep(0.54, 1.0, smoothOpenP);
       const stagePos = explodeProgress * 5.0;
 
       const desiredActive =

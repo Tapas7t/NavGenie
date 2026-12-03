@@ -37,17 +37,17 @@ export function OpeningSection({
     };
   }, []);
 
-  const uiOpacity = Math.max(0, Math.min(1, 1 - (progress - 0.48) / 0.18));
-  const explodeNorm = Math.max(0, Math.min(1, (progress - 0.03) / 0.63));
+  const uiOpacity = Math.max(0, Math.min(1, 1 - (progress - 0.42) / 0.16));
+  const explodeNorm = Math.max(0, Math.min(1, (progress - 0.03) / 0.53));
   const stageNum = Math.min(5, Math.floor(explodeNorm * 5 + 0.05));
-  const interactiveBtns = progress < 0.66;
+  const interactiveBtns = progress < 0.58;
 
   const stageLabel =
     progress < 0.04
       ? cursor.active
         ? 'MOONLIGHT SPECULAR HIGHLIGHT'
         : 'ASSEMBLED // SANCTUM'
-      : progress < 0.66
+      : progress < 0.56
         ? `STAGE ${stageNum} / 5 // PIECE-BY-PIECE EXPLOSION`
         : 'CLOUD FLIGHT // HERO';
 
@@ -56,7 +56,7 @@ export function OpeningSection({
       ref={sectionRef}
       id="section-opening"
       aria-label="Opening Animation"
-      className="relative z-30 h-[260vh] pointer-events-none"
+      className="relative z-30 h-[340vh] pointer-events-none"
     >
       <div
         className="sticky top-0 flex h-screen w-full flex-col justify-between px-6 py-7 sm:px-14 sm:py-11 pointer-events-none overflow-hidden"

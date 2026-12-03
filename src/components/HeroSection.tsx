@@ -24,7 +24,7 @@ export function HeroSection({
     <section
       id="section-hero"
       aria-label="NavGenie Hero"
-      className="relative z-10 -mt-[150vh] h-[168vh] w-full"
+      className="relative z-10 -mt-[175vh] h-[200vh] w-full"
     >
       <div
         className="sticky top-0 flex h-screen w-full flex-col justify-between overflow-hidden px-6 pt-28 pb-10 sm:px-12 sm:pt-32 sm:pb-12"
