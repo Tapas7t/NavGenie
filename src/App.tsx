@@ -6,6 +6,7 @@ import { WorldCanvas3D } from './components/WorldCanvas3D';
 import { OpeningSection } from './components/OpeningSection';
 import { Navbar } from './components/Navbar';
 import { HeroSection } from './components/HeroSection';
+import { SectionCloudBridge } from './components/SectionCloudBridge';
 import { DiscoverSection } from './components/DiscoverSection';
 import { FlightRouteSection } from './components/FlightRouteSection';
 
@@ -13,10 +14,12 @@ gsap.registerPlugin(ScrollTrigger);
 
 export default function App() {
   const openingSectionRef = useRef<HTMLElement | null>(null);
+  const heroSectionRef = useRef<HTMLElement | null>(null);
   const openingProgressRef = useRef(0);
   const lenisRef = useRef<Lenis | null>(null);
 
   const [openingProgress, setOpeningProgress] = useState(0);
+  const [cloudBridgeLight, setCloudBridgeLight] = useState(false);
   const [discoverTailLight, setDiscoverTailLight] = useState(false);
   const [section4InView, setSection4InView] = useState(false);
 
@@ -78,23 +81,33 @@ export default function App() {
     }
     const el = document.getElementById(id);
     if (!el) return;
+    const isDesktopDiscover = id === 'section-discover' && window.innerWidth >= 768;
+    const targetY = isDesktopDiscover
+      ? el.offsetTop + Math.round(window.innerHeight * 0.6)
+      : el.offsetTop;
     if (lenisRef.current) {
-      lenisRef.current.scrollTo(el, { duration: 1.45 });
+      lenisRef.current.scrollTo(targetY, { duration: 1.55 });
     } else {
-      el.scrollIntoView({ behavior: 'smooth' });
+      window.scrollTo({ top: targetY, behavior: 'smooth' });
     }
   };
 
   const heroReveal = Math.max(0, Math.min(1, (openingProgress - 0.72) / 0.26));
   const navVisible = openingProgress > 0.74;
-  const lightNavbar = discoverTailLight || section4InView;
+  const lightNavbar = cloudBridgeLight || discoverTailLight || section4InView;
 
   return (
     <div className="relative min-h-screen bg-[#07080c] text-[#f4f1ea]">
       {/* Fixed Shared WebGL2 Stage + Cloud-Flight Curtain */}
       <WorldCanvas3D openingProgressRef={openingProgressRef} />
 
-      {/* Minimal Navbar (adapts smoothly to dark sections & Section 4 off-white theme) */}
+      {/* Section 2 -> Section 3 Volumetric Cloud Veil Transition Bridge */}
+      <SectionCloudBridge
+        heroSectionRef={heroSectionRef}
+        onLightZoneChange={setCloudBridgeLight}
+      />
+
+      {/* Minimal Navbar (adapts smoothly to dark sections & light cloud/paper sections) */}
       <Navbar visible={navVisible} lightTheme={lightNavbar} onScrollTo={scrollToId} />
 
       {/* Vertical Scrollable Sections */}
@@ -108,6 +121,7 @@ export default function App() {
 
         {/* SECTION 2: Hero (Sunlit Ridge EXPLORE INDIA behind parting clouds) */}
         <HeroSection
+          sectionRef={heroSectionRef}
           revealProgress={heroReveal}
           onDiscoverClick={() => scrollToId('section-discover')}
           onReplayOpening={() => scrollToId('top')}

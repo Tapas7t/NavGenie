@@ -98,8 +98,11 @@ export function DiscoverSection({ onLightZoneChange }: DiscoverSectionProps) {
         ? target
         : smoothP + (target - smoothP) * (1 - Math.exp(-dt * 11));
 
-      // Notify Navbar cleanly only when crossing light-surface threshold (bright curtain covering top sky)
-      const isLight = smoothP >= 0.24;
+      // Notify Navbar cleanly when light curtain/stage covers the top bar (desktop Beat 2+ or mobile bright stage)
+      const isMobile = window.innerWidth < 768;
+      const isLight = isMobile
+        ? el.getBoundingClientRect().top <= 80 && el.getBoundingClientRect().bottom >= 80
+        : smoothP >= 0.24;
       if (isLight !== lightZoneRef.current) {
         lightZoneRef.current = isLight;
         onLightZoneChange?.(isLight);
@@ -291,21 +294,21 @@ export function DiscoverSection({ onLightZoneChange }: DiscoverSectionProps) {
             </div>
 
             <h2
-              className="font-medium tracking-[-0.03em] leading-[1.02] text-white"
+              className="font-s3-display font-medium tracking-[-0.025em] leading-[0.98] text-white"
               style={{
-                fontSize: 'clamp(48px, 6.2vw, 94px)',
-                textShadow: '0 6px 34px rgba(0, 0, 0, 0.48)',
+                fontSize: 'clamp(56px, 7.2vw, 114px)',
+                textShadow: '0 8px 38px rgba(0, 0, 0, 0.48)',
               }}
             >
               Discover{' '}
-              <span className="font-display italic font-normal text-[#f4d7c4]">
+              <span className="italic font-normal text-[#f4d7c4]">
                 Adventures
               </span>
-              <span className="block mt-1">That Fit You</span>
+              <span className="block mt-1.5">That Fit You</span>
             </h2>
 
             <p
-              className="mt-6 max-w-xl text-base sm:text-[17px] leading-relaxed text-white"
+              className="font-s3-sans mt-7 max-w-2xl text-base sm:text-[18px] leading-relaxed text-white"
               style={{
                 textShadow:
                   '0 2px 18px rgba(0, 0, 0, 0.72), 0 1px 4px rgba(0, 0, 0, 0.58)',
@@ -348,21 +351,21 @@ export function DiscoverSection({ onLightZoneChange }: DiscoverSectionProps) {
         {/* Beat 3 Heading: Sharp Obsidian Ink over Bright 3D Textured Stage */}
         <div
           ref={headerRef}
-          className="pointer-events-none absolute inset-x-0 top-[8.5vh] z-25 mx-auto text-center px-6 opacity-0 will-change-transform"
+          className="pointer-events-none absolute inset-x-0 top-[7vh] z-25 mx-auto text-center px-6 opacity-0 will-change-transform"
         >
           <h2
-            className="font-medium tracking-[-0.03em] leading-[1.03] text-[#0d1118]"
+            className="font-s3-display font-medium tracking-[-0.025em] leading-[0.98] text-[#0d1118]"
             style={{
-              fontSize: 'clamp(36px, 4.2vw, 62px)',
+              fontSize: 'clamp(42px, 5vw, 76px)',
               textShadow:
                 '0 2px 22px rgba(244, 241, 234, 0.92), 0 0 6px rgba(244, 241, 234, 0.8)',
             }}
           >
             Discover{' '}
-            <span className="font-display italic font-normal text-[#b45309]">
+            <span className="italic font-normal text-[#b45309]">
               Adventures
             </span>
-            <span className="block">That Fit You</span>
+            <span className="block mt-0.5">That Fit You</span>
           </h2>
         </div>
 
@@ -413,7 +416,7 @@ export function DiscoverSection({ onLightZoneChange }: DiscoverSectionProps) {
                     ref={(el) => {
                       cardLabelRefs.current[idx] = el;
                     }}
-                    className="mt-5 text-center text-lg lg:text-xl tracking-[-0.01em] text-[#0d1118]/65 transition-colors duration-200 group-hover:text-[#0d1118]"
+                    className="font-s3-display mt-5 text-center text-[22px] lg:text-[26px] tracking-[-0.015em] text-[#0d1118]/65 transition-colors duration-200 group-hover:text-[#0d1118]"
                   >
                     {toTitleCase(dest.name)}
                   </h3>
@@ -488,14 +491,14 @@ export function DiscoverSection({ onLightZoneChange }: DiscoverSectionProps) {
           <span className="font-mono-coord text-[11px] uppercase tracking-[0.28em] text-[#b45309]">
             03 // INDIA EXPEDITIONS
           </span>
-          <h2 className="mt-3 text-[42px] sm:text-5xl font-medium tracking-[-0.03em] leading-[1.02] text-[#0d1118]">
+          <h2 className="font-s3-display mt-3 text-[46px] sm:text-6xl font-medium tracking-[-0.025em] leading-[0.98] text-[#0d1118]">
             Discover{' '}
-            <span className="font-display italic font-normal text-[#b45309]">
+            <span className="italic font-normal text-[#b45309]">
               Adventures
             </span>
             <span className="block mt-1">That Fit You</span>
           </h2>
-          <p className="mt-4 max-w-sm mx-auto text-[15px] leading-relaxed text-[#0d1118]/75">
+          <p className="font-s3-sans mt-4 max-w-sm mx-auto text-[15px] leading-relaxed text-[#0d1118]/75">
             From bright Himalayan cold deserts to sandstone forts and monsoon lagoons — glide through India’s flagship expeditions.
           </p>
         </div>
@@ -515,7 +518,7 @@ export function DiscoverSection({ onLightZoneChange }: DiscoverSectionProps) {
                   className="h-full w-full object-cover"
                 />
               </div>
-              <h3 className="mt-4 text-center text-lg font-medium text-[#0d1118]">
+              <h3 className="font-s3-display mt-4 text-center text-[22px] font-medium text-[#0d1118]">
                 {toTitleCase(dest.name)}
               </h3>
             </article>

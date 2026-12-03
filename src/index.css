@@ -21,6 +21,14 @@ body {
   font-family: 'Cormorant Garamond', Georgia, serif;
 }
 
+.font-s3-display {
+  font-family: 'Playfair Display', Georgia, serif;
+}
+
+.font-s3-sans {
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+}
+
 .font-mono-coord {
   font-family: 'JetBrains Mono', ui-monospace, monospace;
 }
