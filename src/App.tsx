@@ -102,13 +102,8 @@ export default function App() {
           onReplayOpening={() => scrollToId('top')}
         />
 
-        {/* SECTION 3: Discover Adventures That Fit You (White Desert curtain + right-to-left India cards) */}
-        <DiscoverSection
-          onScrollToProgress={(targetY) => {
-            if (lenisRef.current) lenisRef.current.scrollTo(targetY, { duration: 1.2 });
-            else window.scrollTo({ top: targetY, behavior: 'smooth' });
-          }}
-        />
+        {/* SECTION 3: Discover Adventures That Fit You (curtain wipe + right-to-left oval cards) */}
+        <DiscoverSection />
 
         {/* SECTION 4 Landing Placeholder (Interactive 3D India Globe) */}
         <section
