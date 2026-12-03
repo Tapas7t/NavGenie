@@ -90,6 +90,11 @@ export function DiscoverSection({ onLightZoneChange }: DiscoverSectionProps) {
 
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let smoothP = targetProgRef.current;
+    let prevSmoothP = smoothP;
+    let springExp = smoothstep(0.87, 0.992, smoothP);
+    let springExpV = 0;
+    let jelly = 0;
+    let jellyV = 0;
     let lastTime = performance.now();
     let rafId = 0;
 
@@ -99,6 +104,7 @@ export function DiscoverSection({ onLightZoneChange }: DiscoverSectionProps) {
       lastTime = now;
 
       const target = targetProgRef.current;
+      prevSmoothP = smoothP;
       smoothP = reduceMotion.matches
         ? target
         : smoothP + (target - smoothP) * (1 - Math.exp(-dt * 11));
@@ -191,23 +197,49 @@ export function DiscoverSection({ onLightZoneChange }: DiscoverSectionProps) {
         trackRef.current.style.transform = `translate3d(${trackX.toFixed(1)}px, 0, 0)`;
       }
 
-      // 5. Lusion Variant 1A: 3D-tilted 4K video un-tilts & blooms outward cleanly on scroll
+      // 5. Lusion Variant 1A: 0.46 jewel card + underdamped Option A Jelly (velocity squash/stretch + overshoot)
+      const pRate = Math.max(-1.6, Math.min(1.6, (smoothP - prevSmoothP) / dt));
+      if (reduceMotion.matches) {
+        springExp = expandT;
+        springExpV = 0;
+        jelly = 0;
+        jellyV = 0;
+      } else {
+        let left = dt;
+        while (left > 1e-6) {
+          const h = Math.min(left, 0.008);
+          left -= h;
+          springExpV += ((expandT - springExp) * 140 - springExpV * 14.5) * h;
+          springExp += springExpV * h;
+          const impulse = Math.max(-2.6, Math.min(2.6, springExpV * 0.9 + pRate * 4.4));
+          jellyV += ((impulse - jelly) * 165 - jellyV * 12.2) * h;
+          jelly += jellyV * h;
+        }
+      }
+
       if (lusionFrameRef.current) {
         if (reduceMotion.matches) {
           lusionFrameRef.current.style.transform = 'none';
         } else {
-          const sc = 0.74 + expandT * 0.26;
-          const rz = (1 - expandT) * -3.4;
-          const rx = (1 - expandT) * 7.5;
-          const ry = (1 - expandT) * -5.0;
-          const ty = (1 - expandT) * 18;
-          lusionFrameRef.current.style.transform = `perspective(1200px) translate3d(0, ${ty.toFixed(1)}px, 0) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) rotateZ(${rz.toFixed(2)}deg) scale(${sc.toFixed(4)})`;
+          const sc = 0.46 + springExp * 0.54;
+          const stretch = Math.max(-0.075, Math.min(0.075, jelly * 0.042));
+          const sx = sc * (1 + stretch);
+          const sy = sc * (1 - stretch * 0.85);
+          const skX = Math.max(-3.0, Math.min(3.0, -jelly * 1.45));
+          const skY = Math.max(-1.8, Math.min(1.8, jelly * 0.72));
+          const restT = 1 - springExp;
+          const rz = restT * -4.0 + jelly * 1.15;
+          const rx = restT * 9.0;
+          const ry = restT * -6.0;
+          const ty = restT * 20;
+          lusionFrameRef.current.style.transform = `perspective(1200px) translate3d(0, ${ty.toFixed(1)}px, 0) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) rotateZ(${rz.toFixed(2)}deg) skew(${skX.toFixed(2)}deg, ${skY.toFixed(2)}deg) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
         }
       }
       if (lusionRibbonRef.current) {
-        const rbX = -expandT * 36;
-        const rbY = expandT * 14;
-        const rbS = 1 + expandT * 0.08;
+        const stretch = Math.max(-0.075, Math.min(0.075, jelly * 0.042));
+        const rbX = -springExp * 40 - jelly * 11;
+        const rbY = springExp * 15 + jelly * 5.5;
+        const rbS = 1 + springExp * 0.08 + stretch * 0.45;
         lusionRibbonRef.current.style.transform = `translate3d(${rbX.toFixed(1)}px, ${rbY.toFixed(1)}px, 0) scale(${rbS.toFixed(3)})`;
       }
       if (lusionFooterRef.current) {
@@ -479,14 +511,14 @@ export function DiscoverSection({ onLightZoneChange }: DiscoverSectionProps) {
                 />
               </svg>
 
-              {/* Center Sculpted 4K Video Container (Un-tilts & blooms from 0.74 -> 1.00 during scroll) */}
+              {/* Center Sculpted 4K Video Container (Starts small at 0.46 jewel scale, jelly-blooms -> 1.00 on scroll) */}
               <div className="relative z-20 flex-1 flex items-center justify-center">
                 <div
                   ref={lusionFrameRef}
-                  className="group relative w-[93vw] max-w-[1380px] h-[73vh] overflow-hidden rounded-[26px] bg-[#0d1118] shadow-[0_32px_90px_rgba(13,17,24,0.20)] will-change-transform"
+                  className="group relative w-[93vw] max-w-[1380px] h-[73vh] overflow-hidden rounded-[26px] bg-[#0d1118] shadow-[0_32px_90px_rgba(13,17,24,0.22)] will-change-transform"
                   style={{
                     transform:
-                      'perspective(1200px) translate3d(0, 18px, 0) rotateX(7.5deg) rotateY(-5deg) rotateZ(-3.4deg) scale(0.74)',
+                      'perspective(1200px) translate3d(0, 20px, 0) rotateX(9deg) rotateY(-6deg) rotateZ(-4deg) scale(0.46)',
                   }}
                 >
                   <video
@@ -510,11 +542,11 @@ export function DiscoverSection({ onLightZoneChange }: DiscoverSectionProps) {
 
                   {/* Centered Interactive Lusion Lockup: "India [ ▶ ] Unfolded" */}
                   <div className="relative z-10 flex h-full w-full flex-col items-center justify-center px-6 text-center">
-                    <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-7">
+                    <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-6">
                       <span
                         className="font-s3-sans font-medium uppercase tracking-[0.06em] text-white"
                         style={{
-                          fontSize: 'clamp(34px, 5vw, 72px)',
+                          fontSize: 'clamp(30px, 4.4vw, 66px)',
                           textShadow: '0 8px 34px rgba(0,0,0,0.42)',
                         }}
                       >
@@ -525,7 +557,7 @@ export function DiscoverSection({ onLightZoneChange }: DiscoverSectionProps) {
                         type="button"
                         onClick={() => setReelOpen(true)}
                         aria-label="Play full 4K India aerial reel"
-                        className="relative flex h-14 w-24 sm:h-[68px] sm:w-[116px] items-center justify-center rounded-full bg-white text-[#14161a] shadow-[0_14px_40px_rgba(0,0,0,0.32)] transition-all duration-300 hover:scale-105 hover:bg-[#f39419] hover:text-white cursor-pointer"
+                        className="relative flex h-12 w-20 sm:h-[62px] sm:w-[106px] items-center justify-center rounded-full bg-white text-[#14161a] shadow-[0_14px_40px_rgba(0,0,0,0.32)] transition-all duration-300 hover:scale-105 hover:bg-[#f39419] hover:text-white cursor-pointer"
                       >
                         <Play className="h-5 w-5 sm:h-6 sm:w-6 fill-current translate-x-0.5" />
                       </button>
@@ -533,7 +565,7 @@ export function DiscoverSection({ onLightZoneChange }: DiscoverSectionProps) {
                       <span
                         className="font-s3-display italic font-normal text-[#f4d7c4]"
                         style={{
-                          fontSize: 'clamp(40px, 5.6vw, 80px)',
+                          fontSize: 'clamp(36px, 5vw, 74px)',
                           textShadow: '0 8px 34px rgba(0,0,0,0.42)',
                         }}
                       >
