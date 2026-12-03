@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ArrowUpRight, Calendar, Clock, Compass, Mountain, X } from 'lucide-react';
+import { ArrowUpRight, Calendar, Clock, Compass, Mountain, Play, X } from 'lucide-react';
 import { FLAGSHIP_DESTINATIONS, IndiaDestination } from '../data/destinations';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -51,6 +51,9 @@ export function DiscoverSection({ onLightZoneChange }: DiscoverSectionProps) {
   const trackWrapRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<(HTMLElement | null)[]>([]);
   const cardLabelRefs = useRef<(HTMLHeadingElement | null)[]>([]);
+  const lusionFrameRef = useRef<HTMLDivElement>(null);
+  const lusionRibbonRef = useRef<SVGSVGElement>(null);
+  const lusionFooterRef = useRef<HTMLDivElement>(null);
   const mobileVideoBannerRef = useRef<HTMLDivElement>(null);
 
   const targetProgRef = useRef(0);
@@ -58,6 +61,7 @@ export function DiscoverSection({ onLightZoneChange }: DiscoverSectionProps) {
   const dimsRef = useRef({ stageW: 1440, trackW: 5200 });
 
   const [selected, setSelected] = useState<IndiaDestination | null>(null);
+  const [reelOpen, setReelOpen] = useState(false);
 
   useLayoutEffect(() => {
     const measure = () => {
@@ -99,13 +103,13 @@ export function DiscoverSection({ onLightZoneChange }: DiscoverSectionProps) {
         ? target
         : smoothP + (target - smoothP) * (1 - Math.exp(-dt * 11));
 
-      // Notify Navbar cleanly when light curtain/stage covers the top bar,
-      // then switch back to dark-sky white ink once the fullscreen 4K video panel enters.
+      // Notify Navbar cleanly when light curtain/stage covers the top bar.
+      // Variant 1A keeps desktop light theme seamlessly across Beat 2/3 AND the #f4f5f8 Lusion video panel!
       const isMobile = window.innerWidth < 768;
       const mobileBannerTop = mobileVideoBannerRef.current?.getBoundingClientRect().top ?? 9999;
       const isLight = isMobile
         ? el.getBoundingClientRect().top <= 80 && mobileBannerTop > 80
-        : smoothP >= 0.24 && smoothP < 0.89;
+        : smoothP >= 0.24;
       if (isLight !== lightZoneRef.current) {
         lightZoneRef.current = isLight;
         onLightZoneChange?.(isLight);
@@ -115,8 +119,7 @@ export function DiscoverSection({ onLightZoneChange }: DiscoverSectionProps) {
       const openerOpacity = 1 - smoothstep(0.18, 0.31, smoothP);
       const openerScale = 1 + smoothstep(0.0, 0.3, smoothP) * 0.045;
 
-      // Option A: Opener text glides up from the bottom of the screen, pauses cleanly to read,
-      // then drifts upward and clears before the 3D glacier curtains reveal the dark Beat 3 title.
+      // Option A: Opener text glides up from bottom, pauses cleanly to read, then clears before curtains
       const enterT = smoothstep(0.0, 0.12, smoothP);
       const exitT = smoothstep(0.15, 0.25, smoothP);
       const contentYVh = reduceMotion.matches
@@ -126,15 +129,17 @@ export function DiscoverSection({ onLightZoneChange }: DiscoverSectionProps) {
         ? 1 - exitT
         : (0.55 + enterT * 0.45) * (1 - exitT);
 
-      const trackT = smoothstep(0.24, 0.995, smoothP);
+      // Horizontal track lands cleanly at 0.87 so 0.87->1.00 scrubs Lusion's un-tilt + scale bloom
+      const trackT = smoothstep(0.22, 0.87, smoothP);
+      const expandT = smoothstep(0.87, 0.992, smoothP);
 
       const { stageW, trackW } = dimsRef.current;
       const startX = stageW * 0.72;
       const endX = -(trackW - stageW);
       const trackX = startX + (endX - startX) * trackT;
-      const cardsVisible = smoothP > 0.22;
+      const cardsVisible = smoothP > 0.2;
       const headerInT = smoothstep(0.28, 0.36, smoothP);
-      const headerOutT = smoothstep(0.84, 0.94, smoothP);
+      const headerOutT = smoothstep(0.75, 0.84, smoothP);
       const headerOpacity = headerInT * (1 - headerOutT);
       const headerYPx = reduceMotion.matches ? 0 : (1 - headerInT) * 28 - headerOutT * 16;
 
@@ -185,6 +190,29 @@ export function DiscoverSection({ onLightZoneChange }: DiscoverSectionProps) {
         trackRef.current.style.transform = `translate3d(${trackX.toFixed(1)}px, 0, 0)`;
       }
 
+      // 5. Lusion Variant 1A: 3D-tilted 4K video un-tilts & blooms outward cleanly on scroll
+      if (lusionFrameRef.current) {
+        if (reduceMotion.matches) {
+          lusionFrameRef.current.style.transform = 'none';
+        } else {
+          const sc = 0.74 + expandT * 0.26;
+          const rz = (1 - expandT) * -3.4;
+          const rx = (1 - expandT) * 7.5;
+          const ry = (1 - expandT) * -5.0;
+          const ty = (1 - expandT) * 18;
+          lusionFrameRef.current.style.transform = `perspective(1200px) translate3d(0, ${ty.toFixed(1)}px, 0) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) rotateZ(${rz.toFixed(2)}deg) scale(${sc.toFixed(4)})`;
+        }
+      }
+      if (lusionRibbonRef.current) {
+        const rbX = -expandT * 36;
+        const rbY = expandT * 14;
+        const rbS = 1 + expandT * 0.08;
+        lusionRibbonRef.current.style.transform = `translate3d(${rbX.toFixed(1)}px, ${rbY.toFixed(1)}px, 0) scale(${rbS.toFixed(3)})`;
+      }
+      if (lusionFooterRef.current) {
+        lusionFooterRef.current.style.opacity = (0.35 + expandT * 0.65).toFixed(3);
+      }
+
       const cardPitch = 345;
       const viewportCenter = stageW * 0.5;
       for (let idx = 0; idx < FLAGSHIP_DESTINATIONS.length; idx++) {
@@ -214,20 +242,23 @@ export function DiscoverSection({ onLightZoneChange }: DiscoverSectionProps) {
   }, [onLightZoneChange]);
 
   useEffect(() => {
-    if (!selected) return;
+    if (!selected && !reelOpen) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setSelected(null);
+      if (e.key === 'Escape') {
+        setSelected(null);
+        setReelOpen(false);
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [selected]);
+  }, [selected, reelOpen]);
 
   return (
     <section
       ref={sectionRef}
       id="section-discover"
       aria-label="Discover Adventures That Fit You"
-      className="relative z-30 bg-[#e8e5dd] md:h-[560vh]"
+      className="relative z-30 bg-[#f4f5f8] md:h-[630vh]"
     >
       {/* ─── DESKTOP PINNED 3-BEAT STAGE (Direct-DOM 60fps Scroll) ─── */}
       <div
@@ -427,77 +458,109 @@ export function DiscoverSection({ onLightZoneChange }: DiscoverSectionProps) {
               ))}
             </div>
 
-            {/* Section 4 Full-Screen 4K Aerial Cinema Panel + Main Heading */}
-            <div className="relative h-screen w-screen shrink-0 overflow-hidden bg-[#07080c] text-white pointer-events-auto">
-              <video
-                src="/videos/india-aerial-4k.mp4"
-                poster="/images/taj-sunrise-4k.jpg"
-                autoPlay
-                loop
-                muted
-                playsInline
-                preload="metadata"
-                className="absolute inset-0 h-full w-full object-cover"
-              />
-
-              {/* Balanced Atmospheric Vignette: Keeps 4K landmarks bright while anchoring crisp typography */}
-              <div
+            {/* Section 4 Lusion Variant 1A: 3D-Tilted 4K Video Slides Right-to-Left, Then Un-Tilts & Expands on Scroll */}
+            <div className="relative h-screen w-screen shrink-0 overflow-hidden bg-[#f4f5f8] text-[#14161a] pointer-events-auto flex flex-col justify-between pt-[78px] pb-6 px-4 sm:px-8">
+              {/* Sweeping Burnt Amber Lusion Vector Ribbon Behind Sculpted Video Frame */}
+              <svg
+                ref={lusionRibbonRef}
+                viewBox="0 0 1440 900"
+                fill="none"
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0"
-                style={{
-                  background:
-                    'linear-gradient(180deg, rgba(7,8,12,0.52) 0%, rgba(7,8,12,0.12) 22%, rgba(7,8,12,0.18) 56%, rgba(7,8,12,0.72) 100%)',
-                }}
-              />
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0"
-                style={{
-                  background:
-                    'radial-gradient(ellipse 62% 46% at 50% 50%, rgba(7,8,12,0.44) 0%, rgba(7,8,12,0.12) 55%, rgba(7,8,12,0) 100%)',
-                }}
-              />
+                className="pointer-events-none absolute inset-0 h-full w-full will-change-transform"
+                preserveAspectRatio="none"
+              >
+                <path
+                  d="M-80 210 C 260 40, 480 420, 820 260 C 1100 130, 1280 280, 1520 560"
+                  stroke="#f39419"
+                  strokeOpacity="0.22"
+                  strokeWidth="44"
+                  strokeLinecap="round"
+                />
+              </svg>
 
-              <div className="relative z-20 flex h-full w-full flex-col justify-between px-10 lg:px-16 pt-28 pb-12">
-                <div className="flex items-center justify-between font-mono-coord text-[10px] uppercase tracking-[0.26em] text-white/75">
-                  <span>04 // FEATURED INDIA TOURS</span>
-                  <span>SCROLL DOWN FOR CURATED CIRCUITS ↓</span>
-                </div>
-
-                {/* Centered Main Heading A: "India, Unfolded" */}
-                <div className="mx-auto flex max-w-4xl flex-col items-center text-center">
-                  <div className="inline-flex items-center gap-2.5 rounded-full border border-white/25 bg-black/35 backdrop-blur-md px-5 py-2 mb-6">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#f39419]" />
-                    <span className="font-mono-coord text-[11px] uppercase tracking-[0.26em] text-[#f4f1ea]">
-                      4K AERIAL INDIA COLLECTIONS
-                    </span>
-                  </div>
-
-                  <h2
-                    className="font-s3-sans font-semibold tracking-[-0.03em] leading-[0.98] text-white"
+              {/* Center Sculpted 4K Video Container (Un-tilts & blooms from 0.74 -> 1.00 during scroll) */}
+              <div className="relative z-20 flex-1 flex items-center justify-center">
+                <div
+                  ref={lusionFrameRef}
+                  className="group relative w-[93vw] max-w-[1380px] h-[73vh] overflow-hidden rounded-[26px] bg-[#0d1118] shadow-[0_32px_90px_rgba(13,17,24,0.20)] will-change-transform"
+                  style={{
+                    transform:
+                      'perspective(1200px) translate3d(0, 18px, 0) rotateX(7.5deg) rotateY(-5deg) rotateZ(-3.4deg) scale(0.74)',
+                  }}
+                >
+                  <video
+                    src="/videos/india-aerial-4k.mp4"
+                    poster="/images/taj-sunrise-4k.jpg"
+                    autoPlay
+                    loop
+                    muted
+                    playsInline
+                    preload="metadata"
+                    className="absolute inset-0 h-full w-full object-cover"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0"
                     style={{
-                      fontSize: 'clamp(60px, 8vw, 126px)',
-                      textShadow: '0 10px 44px rgba(0, 0, 0, 0.45)',
+                      background:
+                        'radial-gradient(ellipse 68% 58% at 50% 50%, rgba(10,12,18,0.42) 0%, rgba(10,12,18,0.16) 60%, rgba(10,12,18,0.48) 100%)',
                     }}
-                  >
-                    India,{' '}
-                    <span className="font-s3-display italic font-normal text-[#f4d7c4]">
-                      Unfolded
-                    </span>
-                  </h2>
+                  />
 
-                  <p
-                    className="font-s3-sans mt-6 max-w-xl text-base sm:text-[18px] leading-relaxed text-white/95"
-                    style={{ textShadow: '0 2px 18px rgba(0, 0, 0, 0.55)' }}
-                  >
-                    From sunrise marble courtyards to high Himalayan passes — six flagship journeys crafted around depth.
-                  </p>
-                </div>
+                  {/* Centered Interactive Lusion Lockup: "India [ ▶ ] Unfolded" */}
+                  <div className="relative z-10 flex h-full w-full flex-col items-center justify-center px-6 text-center">
+                    <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-7">
+                      <span
+                        className="font-s3-sans font-medium uppercase tracking-[0.06em] text-white"
+                        style={{
+                          fontSize: 'clamp(34px, 5vw, 72px)',
+                          textShadow: '0 8px 34px rgba(0,0,0,0.42)',
+                        }}
+                      >
+                        India,
+                      </span>
 
-                <div className="flex items-center justify-between border-t border-white/15 pt-5 font-mono-coord text-[10px] uppercase tracking-[0.22em] text-white/75">
-                  <span>AGRA · AMBER FORT · VARANASI · LADAKH · KERALA</span>
-                  <span>CONTINUE SCROLLING · 06 CURATED TOURS BELOW ↓</span>
+                      <button
+                        type="button"
+                        onClick={() => setReelOpen(true)}
+                        aria-label="Play full 4K India aerial reel"
+                        className="relative flex h-14 w-24 sm:h-[68px] sm:w-[116px] items-center justify-center rounded-full bg-white text-[#14161a] shadow-[0_14px_40px_rgba(0,0,0,0.32)] transition-all duration-300 hover:scale-105 hover:bg-[#f39419] hover:text-white cursor-pointer"
+                      >
+                        <Play className="h-5 w-5 sm:h-6 sm:w-6 fill-current translate-x-0.5" />
+                      </button>
+
+                      <span
+                        className="font-s3-display italic font-normal text-[#f4d7c4]"
+                        style={{
+                          fontSize: 'clamp(40px, 5.6vw, 80px)',
+                          textShadow: '0 8px 34px rgba(0,0,0,0.42)',
+                        }}
+                      >
+                        Unfolded
+                      </span>
+                    </div>
+
+                    <p
+                      className="font-s3-sans mt-4 max-w-lg text-xs sm:text-[15px] text-white/90"
+                      style={{ textShadow: '0 2px 14px rgba(0,0,0,0.6)' }}
+                    >
+                      Six flagship circuits crafted across India — watch the 4K aerial reel or scroll below.
+                    </p>
+                  </div>
                 </div>
+              </div>
+
+              {/* Lusion Micro-Markers Footer Bar */}
+              <div
+                ref={lusionFooterRef}
+                className="relative z-20 mx-auto w-full max-w-[1380px] flex items-center justify-between pt-3 font-mono-coord text-[10px] uppercase tracking-[0.22em] text-[#14161a]/65"
+              >
+                <span className="hidden sm:inline">+ &nbsp; 04 // FEATURED INDIA TOURS</span>
+                <span className="inline-flex items-center gap-1.5 text-[#b45309] font-medium">
+                  <span>▶▶▶</span>
+                  <span>4K AERIAL REEL</span>
+                </span>
+                <span>+ &nbsp; SCROLL DOWN ↓</span>
               </div>
             </div>
           </div>
@@ -508,7 +571,7 @@ export function DiscoverSection({ onLightZoneChange }: DiscoverSectionProps) {
       <div
         className="block md:hidden relative pt-28 pb-0 px-5 text-[#0d1118]"
         style={{
-          backgroundImage: `linear-gradient(180deg, rgba(244,241,234,0.2) 0%, rgba(244,241,234,0) 20%, rgba(244,241,234,0) 80%, #ffffff 100%), url(/images/himalayan-aerial-bright.jpg)`,
+          backgroundImage: `linear-gradient(180deg, rgba(244,241,234,0.2) 0%, rgba(244,241,234,0) 20%, rgba(244,241,234,0) 80%, #f4f5f8 100%), url(/images/himalayan-aerial-bright.jpg)`,
           backgroundSize: 'cover',
           backgroundPosition: 'center',
         }}
@@ -587,6 +650,14 @@ export function DiscoverSection({ onLightZoneChange }: DiscoverSectionProps) {
                 Unfolded
               </span>
             </h2>
+            <button
+              type="button"
+              onClick={() => setReelOpen(true)}
+              className="mt-5 inline-flex items-center gap-2.5 rounded-full bg-white px-5 py-2.5 text-xs font-semibold text-[#14161a] shadow-lg active:scale-95 transition-transform"
+            >
+              <Play className="h-3.5 w-3.5 fill-current text-[#f39419]" />
+              <span>Watch 4K Reel</span>
+            </button>
             <p className="font-s3-sans mt-4 text-sm leading-relaxed text-white/90 max-w-xs mx-auto">
               From sunrise marble courtyards to high Himalayan passes — six flagship journeys below.
             </p>
@@ -697,6 +768,40 @@ export function DiscoverSection({ onLightZoneChange }: DiscoverSectionProps) {
                 </button>
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* ─── FULLSCREEN 4K INDIA REEL THEATER LIGHTBOX ─── */}
+      {reelOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="India Unfolded 4K Aerial Cinema Reel"
+          onClick={() => setReelOpen(false)}
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-black/90 backdrop-blur-md p-4 sm:p-8"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative w-full max-w-6xl overflow-hidden rounded-[22px] border border-white/15 bg-black shadow-[0_32px_100px_rgba(0,0,0,0.65)]"
+          >
+            <button
+              type="button"
+              onClick={() => setReelOpen(false)}
+              aria-label="Close video reel"
+              className="absolute right-4 top-4 z-20 flex h-10 w-10 items-center justify-center rounded-full bg-black/60 text-white border border-white/25 hover:bg-[#f39419] transition-colors cursor-pointer"
+            >
+              <X className="h-4 w-4" />
+            </button>
+            <video
+              src="/videos/india-aerial-4k.mp4"
+              poster="/images/taj-sunrise-4k.jpg"
+              autoPlay
+              loop
+              controls
+              playsInline
+              className="aspect-video w-full object-cover"
+            />
           </div>
         </div>
       )}
