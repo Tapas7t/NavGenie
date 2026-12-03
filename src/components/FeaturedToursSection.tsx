@@ -3,6 +3,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowUpRight, Sparkles } from 'lucide-react';
 import { INDIA_TOURS, IndiaTour } from '../data/tours';
+import { CausticsBackground } from './CausticsBackground';
 import { TourCard } from './TourCard';
 import { CustomTourModal, TourDossierModal } from './TourDossierModal';
 
@@ -26,12 +27,6 @@ export function FeaturedToursSection({
   const [selectedTour, setSelectedTour] = useState<IndiaTour | null>(null);
   const [customTitle, setCustomTitle] = useState<string | undefined>(undefined);
   const [customOpen, setCustomOpen] = useState(false);
-
-  // Trigger AIDesigner caustics scan when Section 4 mounts (e.g. returning from #tours)
-  useEffect(() => {
-    const w = window as unknown as { AIFX?: { rescan?: () => void } };
-    w.AIFX?.rescan?.();
-  }, []);
 
   // Sync light-theme Navbar cleanly whenever Section 4 is under the header
   useEffect(() => {
@@ -120,23 +115,8 @@ export function FeaturedToursSection({
       aria-label="Featured India Tours"
       className="relative isolate z-30 bg-[#f4f5f8] text-[#14161a] px-6 sm:px-12 lg:px-16 pt-20 sm:pt-24 pb-28 sm:pb-36 overflow-x-clip"
     >
-      {/* Section 4 Only: Studio Alabaster & Warm Sunlit Off-White Caustics */}
-      <div
-        data-aifx="caustics"
-        data-aifx-colors="#e3e0d8,#ebe9e3,#f4f5f8,#faebd6,#ffffff"
-        data-aifx-bg="#f4f5f8"
-        data-aifx-bg-alpha="0.95"
-        data-aifx-speed="0.34"
-        data-aifx-scale="0.88"
-        data-aifx-intensity="0.85"
-        data-aifx-dispersion="0.16"
-        data-aifx-rays="0.45"
-        data-aifx-depth="0.22"
-        data-aifx-wobble="0.55"
-        data-aifx-mouse="0.55"
-        className="absolute inset-0 -z-10 pointer-events-none"
-        aria-hidden="true"
-      />
+      {/* Section 4 Only: Studio Alabaster & Warm Sunlit Off-White Caustics (Native WebGL, zero watermark) */}
+      <CausticsBackground className="absolute inset-0 -z-10 pointer-events-none" />
       {/* Top & bottom soft seams blending seamlessly with Section 3's #f4f5f8 handoff */}
       <div
         className="absolute inset-x-0 top-0 h-32 -z-10 pointer-events-none bg-gradient-to-b from-[#f4f5f8] via-[#f4f5f8]/70 to-transparent"
