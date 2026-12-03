@@ -74,7 +74,7 @@ export default function App() {
     }
   };
 
-  const heroReveal = Math.max(0, Math.min(1, (openingProgress - 0.68) / 0.28));
+  const heroReveal = Math.max(0, Math.min(1, (openingProgress - 0.77) / 0.21));
   const navVisible = openingProgress > 0.78;
 
   return (
