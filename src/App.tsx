@@ -6,6 +6,7 @@ import { WorldCanvas3D } from './components/WorldCanvas3D';
 import { OpeningSection } from './components/OpeningSection';
 import { Navbar } from './components/Navbar';
 import { HeroSection } from './components/HeroSection';
+import { DiscoverSection } from './components/DiscoverSection';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -101,20 +102,28 @@ export default function App() {
           onReplayOpening={() => scrollToId('top')}
         />
 
-        {/* SECTION 3 Landing Placeholder (Next section we will discuss & build) */}
+        {/* SECTION 3: Discover Adventures That Fit You (White Desert curtain + right-to-left India cards) */}
+        <DiscoverSection
+          onScrollToProgress={(targetY) => {
+            if (lenisRef.current) lenisRef.current.scrollTo(targetY, { duration: 1.2 });
+            else window.scrollTo({ top: targetY, behavior: 'smooth' });
+          }}
+        />
+
+        {/* SECTION 4 Landing Placeholder (Interactive 3D India Globe) */}
         <section
-          id="section-discover"
-          aria-label="Discover India Placeholder"
+          id="section-globe"
+          aria-label="Interactive Globe Placeholder"
           className="relative z-30 flex min-h-[70vh] flex-col items-center justify-center border-t border-white/10 bg-[#07080c] px-6 text-center"
         >
           <span className="font-mono-coord rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-[11px] uppercase tracking-[0.22em] text-[#f39419]">
-            Section 03 · Next Up
+            Section 04 · Next Up
           </span>
           <h3 className="font-display mt-5 text-3xl sm:text-5xl text-white">
-            Discover India — Proper 3D GeoJSON Map + 4K Monoliths
+            Interactive 3D Globe — Global &amp; India Flight Paths
           </h3>
           <p className="mt-3 max-w-lg text-sm text-white/60">
-            Once you approve Section 1 &amp; Section 2, we&apos;ll build Section 3 right here with real India GeoJSON borders and rising 4K destination monoliths.
+            Once Section 3 feels just right, we&apos;ll design Section 4&apos;s interactive 3D spatial globe and route telemetry right below.
           </p>
         </section>
       </main>
