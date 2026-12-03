@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { BookOpen, Compass, Globe, Plane, ShieldCheck, Sparkles } from 'lucide-react';
 
 interface ManifestoCloudSectionProps {
   onLightZoneChange?: (light: boolean) => void;
@@ -14,7 +15,7 @@ void main() {
 `;
 
 // Volumetric billowing cumulus cloud skirt bridging bottom-to-top from Hero (transparent)
-// cleanly into solid pure-white editorial canvas (#ffffff) at its lower edge.
+// cleanly into solid pure-white studio canvas (#ffffff) at its lower edge.
 const FRAG_SRC = `#version 300 es
 precision highp float;
 
@@ -66,7 +67,7 @@ void main() {
   float nFine = fbm(st * vec2(5.2, 4.4) + driftB);
   float cumulus = clamp(nMain * 0.66 + nFine * 0.36, 0.0, 1.0);
 
-  // Height from top down: bottom 38% guarantees solid pure #ffffff into the manifesto page
+  // Height from top down: bottom 38% guarantees solid pure #ffffff into the white promise section
   float down = 1.0 - vUv.y;
   float edge = down + (cumulus - 0.5) * 0.44;
   float alpha = smoothstep(0.10, 0.58, edge);
@@ -88,11 +89,51 @@ void main() {
 }
 `;
 
+// Generates smooth scalloped flower SVG path (top-left yellow badge)
+function buildScallopPath(lobes = 12, rOuter = 94, rInner = 82): string {
+  const pts: string[] = [];
+  const steps = lobes * 2;
+  for (let i = 0; i < steps; i++) {
+    const angle = (i / steps) * Math.PI * 2 - Math.PI / 2;
+    const nextAngle = ((i + 1) / steps) * Math.PI * 2 - Math.PI / 2;
+    const midAngle = (angle + nextAngle) / 2;
+    const r0 = i % 2 === 0 ? rInner : rOuter;
+    const x1 = 100 + r0 * Math.cos(angle);
+    const y1 = 100 + r0 * Math.sin(angle);
+    if (i === 0) pts.push(`M ${x1.toFixed(1)} ${y1.toFixed(1)}`);
+    const ctrlR = i % 2 === 0 ? rOuter + 7 : rInner - 3;
+    const cx = 100 + ctrlR * Math.cos(midAngle);
+    const cy = 100 + ctrlR * Math.sin(midAngle);
+    const rNext = (i + 1) % 2 === 0 ? rInner : rOuter;
+    const x2 = 100 + rNext * Math.cos(nextAngle);
+    const y2 = 100 + rNext * Math.sin(nextAngle);
+    pts.push(`Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`);
+  }
+  return pts.join(' ') + ' Z';
+}
+
+// Generates crisp starburst SVG path (top-right blush badge)
+function buildStarburstPath(points = 14, rOuter = 96, rInner = 76): string {
+  const cmds: string[] = [];
+  for (let i = 0; i < points * 2; i++) {
+    const r = i % 2 === 0 ? rOuter : rInner;
+    const a = (i / (points * 2)) * Math.PI * 2 - Math.PI / 2;
+    const x = 100 + r * Math.cos(a);
+    const y = 100 + r * Math.sin(a);
+    cmds.push(`${i === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`);
+  }
+  return cmds.join(' ') + ' Z';
+}
+
+const SCALLOP_PATH = buildScallopPath(12, 92, 83);
+const STARBURST_PATH = buildStarburstPath(14, 96, 77);
+
 export function ManifestoCloudSection({ onLightZoneChange }: ManifestoCloudSectionProps) {
   const sectionRef = useRef<HTMLElement>(null);
   const skirtRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const peakImgRef = useRef<HTMLImageElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const badgeRefs = useRef<(HTMLDivElement | null)[]>([]);
   const lightZoneRef = useRef(false);
 
   // Render live billowing volumetric cloud skirt only while visible
@@ -192,17 +233,17 @@ export function ManifestoCloudSection({ onLightZoneChange }: ManifestoCloudSecti
     };
   }, []);
 
-  // Track Navbar contrast cleanly when solid white canvas crosses behind header & softly parallax bottom mountain peak
+  // Sync light-theme Navbar + gentle scroll parallax on the 4 promise badges
   useEffect(() => {
     const sec = sectionRef.current;
     if (!sec) return;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let rafId = 0;
 
     const sync = () => {
       rafId = requestAnimationFrame(sync);
       const rect = sec.getBoundingClientRect();
       const vh = window.innerHeight || 900;
-      // Cloud skirt occupies top 100vh; white crest reaches Navbar around rect.top + 0.44 * vh
       const whiteTop = rect.top + vh * 0.44;
       const inLight = whiteTop <= 76 && rect.bottom >= 76;
       if (inLight !== lightZoneRef.current) {
@@ -210,10 +251,15 @@ export function ManifestoCloudSection({ onLightZoneChange }: ManifestoCloudSecti
         onLightZoneChange?.(inLight);
       }
 
-      if (peakImgRef.current) {
-        const distFromBottom = Math.max(-200, Math.min(400, rect.bottom - vh));
-        const lift = (1 - Math.max(0, Math.min(1, distFromBottom / 400))) * 22;
-        peakImgRef.current.style.transform = `translate3d(0, ${(18 - lift).toFixed(1)}px, 0) scale(1.03)`;
+      if (!reduceMotion.matches && stageRef.current) {
+        const sRect = stageRef.current.getBoundingClientRect();
+        const rel = Math.max(-1, Math.min(1, (sRect.top + sRect.height * 0.5 - vh * 0.5) / vh));
+        const speeds = [-22, 18, -16, 24];
+        for (let i = 0; i < 4; i++) {
+          const el = badgeRefs.current[i];
+          if (!el) continue;
+          el.style.transform = `translate3d(0, ${(rel * speeds[i]).toFixed(1)}px, 0)`;
+        }
       }
     };
 
@@ -225,13 +271,12 @@ export function ManifestoCloudSection({ onLightZoneChange }: ManifestoCloudSecti
     <section
       ref={sectionRef}
       id="section-manifesto"
-      aria-label="The Living Atlas Manifesto"
+      aria-label="Our Promise to You"
       className="relative z-25 -mt-[100vh] pointer-events-none"
     >
       {/* ─── 1. BILLOWING WHITE CUMULUS CLOUD SKIRT (glides up over Hero) ─── */}
       <div ref={skirtRef} className="relative h-[100vh] w-full overflow-hidden">
         <canvas ref={canvasRef} className="h-full w-full block" />
-        {/* Fallback / soft extra feather if reduced motion */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 bottom-0 h-[55%]"
@@ -242,76 +287,138 @@ export function ManifestoCloudSection({ onLightZoneChange }: ManifestoCloudSecti
         />
       </div>
 
-      {/* ─── 2. BRIGHT WHITE SWISS-GRID EDITORIAL MANIFESTO CANVAS (White Desert Quote Match) ─── */}
-      <div className="relative bg-[#ffffff] text-[#0d1118] pointer-events-auto overflow-hidden">
-        {/* Subtle 5-column architectural grid hairlines */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-0 grid grid-cols-5"
-        >
-          <div className="border-r border-[#0d1118]/[0.055]" />
-          <div className="border-r border-[#0d1118]/[0.055]" />
-          <div className="border-r border-[#0d1118]/[0.055]" />
-          <div className="border-r border-[#0d1118]/[0.055]" />
-          <div />
-        </div>
-
-        {/* Upper Block: Italic Eyebrow + Indented Monumental Uppercase Serif Quote */}
-        <div className="relative z-10 mx-auto max-w-[1440px] px-6 sm:px-14 pt-14 sm:pt-24 pb-24 sm:pb-36">
-          <div className="md:ml-[20%] mb-8 sm:mb-10 flex items-center gap-3">
-            <span className="font-s3-display italic text-lg sm:text-xl text-[#0d1118]/85">
-              The Living Atlas
+      {/* ─── 2. PURE WHITE "OUR PROMISE TO YOU" EDITORIAL STAGE ─── */}
+      <div
+        ref={stageRef}
+        className="relative bg-[#ffffff] text-[#14161a] pointer-events-auto overflow-hidden py-24 md:py-0 md:min-h-[92vh] flex flex-col items-center justify-center px-6"
+      >
+        {/* Center Statement */}
+        <div className="relative z-20 mx-auto max-w-[880px] text-center">
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#14161a]/12 bg-white px-4 py-1.5 shadow-[0_2px_12px_rgba(0,0,0,0.03)] mb-6">
+            <Sparkles className="h-3.5 w-3.5 text-[#f39419]" strokeWidth={1.8} />
+            <span className="font-s3-sans text-xs sm:text-[13px] font-medium tracking-[0.01em] text-[#14161a]/80">
+              Our Promise to You
             </span>
-            <span className="h-px w-8 bg-[#0d1118]/25 origin-left -rotate-12" />
+            <Sparkles className="h-3.5 w-3.5 text-[#f39419]" strokeWidth={1.8} />
           </div>
 
-          <blockquote
-            className="font-s3-display uppercase font-normal tracking-[-0.02em] leading-[1.06] text-[#11151d] md:ml-[20%] max-w-[960px] md:[text-indent:24%]"
-            style={{ fontSize: 'clamp(28px, 4.1vw, 58px)' }}
+          <h2
+            className="font-s3-sans font-semibold tracking-[-0.035em] leading-[1.09] text-[#14161a]"
+            style={{ fontSize: 'clamp(30px, 3.9vw, 56px)' }}
           >
-            Vast, ancient and unimaginably varied — setting foot across India’s high passes, carved sandstone fortresses and monsoon coastlines remains a rare experience.
-          </blockquote>
+            We don&apos;t just book trips, We
+            <br className="hidden sm:inline" /> craft{' '}
+            <span className="font-s3-display italic font-medium">Journeys</span>{' '}
+            that stay with
+            <br className="hidden sm:inline" /> you for a{' '}
+            <span className="font-s3-display italic font-medium">Lifetime</span>
+          </h2>
         </div>
 
-        {/* Lower Block: Our Seasons micro-copy left + Himalayan peak peeking through mist right */}
-        <div className="relative z-10 mx-auto max-w-[1440px] px-6 sm:px-14 pt-6 sm:pt-12 pb-32 sm:pb-44 grid grid-cols-1 md:grid-cols-12 items-end gap-12">
-          <div className="md:col-start-2 md:col-span-4 pb-6">
-            <div className="font-mono-coord text-[12px] font-medium uppercase tracking-[0.22em] text-[#0d1118]">
-              OUR SEASONS
+        {/* 4 Floating Pastel Badges — Desktop Freeform Corners / Mobile 2x2 Clean Grid */}
+        <div className="mt-14 grid grid-cols-2 gap-6 sm:gap-8 md:mt-0 md:block">
+          {/* 1. Top-Left: Scalloped Pastel Yellow — Expert Local Guides */}
+          <div
+            ref={(el) => {
+              badgeRefs.current[0] = el;
+            }}
+            className="md:absolute md:top-[11%] md:left-[5%] lg:left-[7%] z-10 will-change-transform"
+          >
+            <div className="group relative flex h-[176px] w-[176px] sm:h-[210px] sm:w-[210px] items-center justify-center transition-transform duration-300 hover:scale-[1.04] hover:-rotate-2">
+              <svg viewBox="0 0 200 200" className="absolute inset-0 h-full w-full drop-shadow-[0_14px_30px_rgba(243,210,110,0.2)]" aria-hidden="true">
+                <path d={SCALLOP_PATH} fill="#fef3bd" />
+              </svg>
+              <div className="relative z-10 flex flex-col items-center text-center px-4">
+                <div className="flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-white text-[#14161a] shadow-sm">
+                  <BookOpen className="h-5 w-5" strokeWidth={1.8} />
+                </div>
+                <span className="font-s3-sans mt-3 text-[15px] sm:text-[17px] font-semibold leading-[1.2] text-[#14161a]">
+                  Expert Local
+                  <span className="block">Guides</span>
+                </span>
+              </div>
             </div>
-            <p className="font-s3-sans mt-4 text-[14px] sm:text-[15px] leading-[1.68] text-[#0d1118]/72 max-w-[320px]">
-              Between crisp Himalayan autumns and emerald monsoon coasts, we craft intimate routes from Delhi, Udaipur and Leh — moving through deep stillness and living heritage across every frontier.
-            </p>
           </div>
 
-          {/* Dramatic Himalayan Peak Floating Above Bright Cloud Horizon (1:1 White Desert lower transition) */}
-          <div className="md:col-start-7 md:col-span-6 relative h-[300px] sm:h-[380px] overflow-hidden">
-            <img
-              ref={peakImgRef}
-              src="/images/ladakh-4k.jpg"
-              alt="Rugged Himalayan pass rising above luminous morning clouds"
-              className="h-full w-full object-cover object-center will-change-transform"
-            />
-            {/* Full 4-edge feathered pure-white atmospheric cloud vignette */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0"
-              style={{
-                background:
-                  'linear-gradient(180deg, #ffffff 0%, rgba(255,255,255,0.92) 22%, rgba(255,255,255,0.0) 56%, rgba(255,255,255,0.72) 86%, #ffffff 100%), linear-gradient(90deg, #ffffff 0%, rgba(255,255,255,0.0) 24%, rgba(255,255,255,0.0) 76%, #ffffff 100%)',
-              }}
-            />
+          {/* 2. Top-Right: Starburst Pastel Pink — Travel With Confidence */}
+          <div
+            ref={(el) => {
+              badgeRefs.current[1] = el;
+            }}
+            className="md:absolute md:top-[10%] md:right-[5%] lg:right-[7%] z-10 will-change-transform"
+          >
+            <div className="group relative flex h-[176px] w-[176px] sm:h-[212px] sm:w-[212px] items-center justify-center transition-transform duration-300 hover:scale-[1.04] hover:rotate-2">
+              <svg viewBox="0 0 200 200" className="absolute inset-0 h-full w-full drop-shadow-[0_14px_30px_rgba(244,170,196,0.2)]" aria-hidden="true">
+                <path d={STARBURST_PATH} fill="#ffd9e6" />
+              </svg>
+              <div className="relative z-10 flex flex-col items-center text-center px-4">
+                <div className="flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-white text-[#14161a] shadow-sm">
+                  <ShieldCheck className="h-5 w-5" strokeWidth={1.8} />
+                </div>
+                <span className="font-s3-sans mt-3 text-[15px] sm:text-[17px] font-semibold leading-[1.2] text-[#14161a]">
+                  Travel With
+                  <span className="block">Confidence</span>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* 3. Bottom-Left: 4-Lobe Peach Clover — Fully Custom Trips */}
+          <div
+            ref={(el) => {
+              badgeRefs.current[2] = el;
+            }}
+            className="md:absolute md:bottom-[10%] md:left-[10%] lg:left-[15%] z-10 will-change-transform"
+          >
+            <div className="group relative flex h-[176px] w-[176px] sm:h-[208px] sm:w-[208px] items-center justify-center transition-transform duration-300 hover:scale-[1.04] hover:-rotate-2">
+              <svg viewBox="0 0 200 200" className="absolute inset-0 h-full w-full drop-shadow-[0_14px_30px_rgba(245,190,150,0.22)]" aria-hidden="true">
+                <rect x="34" y="8" width="132" height="184" rx="52" fill="#ffe4d1" />
+                <rect x="8" y="34" width="184" height="132" rx="52" fill="#ffe4d1" />
+              </svg>
+              <div className="relative z-10 flex flex-col items-center text-center px-4">
+                <div className="relative flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-white text-[#14161a] shadow-sm">
+                  <Globe className="h-5 w-5" strokeWidth={1.7} />
+                  <Plane className="absolute -left-0.5 -top-0.5 h-3.5 w-3.5 translate-x-1 translate-y-1 fill-[#14161a]" />
+                </div>
+                <span className="font-s3-sans mt-3 text-[15px] sm:text-[17px] font-semibold leading-[1.2] text-[#14161a]">
+                  Fully Custom
+                  <span className="block">Trips</span>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* 4. Bottom-Right: Rounded Sky-Blue Diamond — 80+ Destinations */}
+          <div
+            ref={(el) => {
+              badgeRefs.current[3] = el;
+            }}
+            className="md:absolute md:bottom-[10%] md:right-[10%] lg:right-[15%] z-10 will-change-transform"
+          >
+            <div className="group relative flex h-[176px] w-[176px] sm:h-[208px] sm:w-[208px] items-center justify-center transition-transform duration-300 hover:scale-[1.04] hover:rotate-2">
+              <svg viewBox="0 0 200 200" className="absolute inset-0 h-full w-full drop-shadow-[0_14px_30px_rgba(165,205,245,0.24)]" aria-hidden="true">
+                <rect
+                  x="32"
+                  y="32"
+                  width="136"
+                  height="136"
+                  rx="42"
+                  transform="rotate(45 100 100)"
+                  fill="#d7ecff"
+                />
+              </svg>
+              <div className="relative z-10 flex flex-col items-center text-center px-4">
+                <div className="flex h-11 w-11 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-white text-[#14161a] shadow-sm">
+                  <Compass className="h-5 w-5" strokeWidth={1.8} />
+                </div>
+                <span className="font-s3-sans mt-3 text-[15px] sm:text-[17px] font-semibold leading-[1.2] text-[#14161a]">
+                  80+
+                  <span className="block">Destinations</span>
+                </span>
+              </div>
+            </div>
           </div>
         </div>
-
-        {/* Luminous Soft White Horizon Blend into Section 3 Spiti Valley */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-28 z-20"
-          style={{
-            background: 'linear-gradient(180deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.92) 72%, #ffffff 100%)',
-          }}
-        />
       </div>
     </section>
   );
