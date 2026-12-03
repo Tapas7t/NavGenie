@@ -53,6 +53,8 @@ export function DiscoverSection({ onLightZoneChange }: DiscoverSectionProps) {
   const cardLabelRefs = useRef<(HTMLHeadingElement | null)[]>([]);
   const lusionFrameRef = useRef<HTMLDivElement>(null);
   const lusionRibbonRef = useRef<SVGSVGElement>(null);
+  const lusionTopFramingRef = useRef<HTMLDivElement>(null);
+  const lusionBottomPromptRef = useRef<HTMLDivElement>(null);
   const lusionFooterRef = useRef<HTMLDivElement>(null);
   const mobileVideoBannerRef = useRef<HTMLDivElement>(null);
 
@@ -222,18 +224,27 @@ export function DiscoverSection({ onLightZoneChange }: DiscoverSectionProps) {
           lusionFrameRef.current.style.transform = 'none';
         } else {
           const sc = 0.46 + springExp * 0.54;
-          const stretch = Math.max(-0.075, Math.min(0.075, jelly * 0.042));
+          const stretch = Math.max(-0.085, Math.min(0.085, jelly * 0.048));
           const sx = sc * (1 + stretch);
           const sy = sc * (1 - stretch * 0.85);
-          const skX = Math.max(-3.0, Math.min(3.0, -jelly * 1.45));
-          const skY = Math.max(-1.8, Math.min(1.8, jelly * 0.72));
+          const skX = Math.max(-0.65, Math.min(0.65, -jelly * 0.35));
+          const skY = Math.max(-0.4, Math.min(0.4, jelly * 0.22));
           const restT = 1 - springExp;
-          const rz = restT * -4.0 + jelly * 1.15;
-          const rx = restT * 9.0;
-          const ry = restT * -6.0;
-          const ty = restT * 20;
-          lusionFrameRef.current.style.transform = `perspective(1200px) translate3d(0, ${ty.toFixed(1)}px, 0) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) rotateZ(${rz.toFixed(2)}deg) skew(${skX.toFixed(2)}deg, ${skY.toFixed(2)}deg) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
+          const rz = restT * -3.6 + jelly * 1.25;
+          const rx = restT * 8.5;
+          const ry = restT * -5.5;
+          const ty = restT * 14;
+          lusionFrameRef.current.style.transform = `perspective(1400px) translate3d(0, ${ty.toFixed(1)}px, 0) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) rotateZ(${rz.toFixed(2)}deg) skew(${skX.toFixed(2)}deg, ${skY.toFixed(2)}deg) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})`;
         }
+      }
+      const framingOpacity = Math.max(0, Math.min(1, 1 - springExp * 2.1));
+      if (lusionTopFramingRef.current) {
+        lusionTopFramingRef.current.style.opacity = framingOpacity.toFixed(3);
+        lusionTopFramingRef.current.style.transform = `translate3d(0, ${(-springExp * 24).toFixed(1)}px, 0)`;
+      }
+      if (lusionBottomPromptRef.current) {
+        lusionBottomPromptRef.current.style.opacity = framingOpacity.toFixed(3);
+        lusionBottomPromptRef.current.style.transform = `translate3d(0, ${(springExp * 20).toFixed(1)}px, 0)`;
       }
       if (lusionRibbonRef.current) {
         const stretch = Math.max(-0.075, Math.min(0.075, jelly * 0.042));
@@ -511,75 +522,98 @@ export function DiscoverSection({ onLightZoneChange }: DiscoverSectionProps) {
                 />
               </svg>
 
-              {/* Center Sculpted 4K Video Container (Starts small at 0.46 jewel scale, jelly-blooms -> 1.00 on scroll) */}
+              {/* Center Sculpted 4K Video Stage (Direction A Architectural Framing + Glass-Bezel 0.46 -> 1.00 Jelly) */}
               <div className="relative z-20 flex-1 flex items-center justify-center">
+                {/* 1:1 Unscaled Top Architectural Framing (fades cleanly upward as video expands) */}
+                <div
+                  ref={lusionTopFramingRef}
+                  className="pointer-events-none absolute inset-x-0 top-5 sm:top-7 z-30 flex flex-col items-center text-center px-6 will-change-transform"
+                >
+                  <span className="inline-flex items-center gap-2 rounded-full border border-[#14161a]/12 bg-white/85 px-3.5 py-1 backdrop-blur-sm font-mono-coord text-[10px] uppercase tracking-[0.24em] text-[#c26d12] shadow-[0_4px_14px_rgba(0,0,0,0.04)]">
+                    04 · Featured Expeditions
+                  </span>
+                  <p className="font-s3-display italic mt-2.5 text-lg sm:text-2xl text-[#14161a]/75">
+                    From Himalayan high passes to quiet Malabar lagoons
+                  </p>
+                </div>
+
+                {/* Anti-Aliased Frosted Glass-Bezel Video Container */}
                 <div
                   ref={lusionFrameRef}
-                  className="group relative w-[93vw] max-w-[1380px] h-[73vh] overflow-hidden rounded-[26px] bg-[#0d1118] shadow-[0_32px_90px_rgba(13,17,24,0.22)] will-change-transform"
+                  className="group relative w-[93vw] max-w-[1380px] h-[73vh] rounded-[42px] bg-white/80 p-1.5 sm:p-2 backdrop-blur-md border border-white ring-1 ring-[#14161a]/10 shadow-[0_32px_90px_rgba(13,17,24,0.16),0_8px_26px_rgba(13,17,24,0.08)] will-change-transform"
                   style={{
+                    outline: '1px solid transparent',
+                    transformStyle: 'preserve-3d',
+                    backfaceVisibility: 'hidden',
                     transform:
-                      'perspective(1200px) translate3d(0, 20px, 0) rotateX(9deg) rotateY(-6deg) rotateZ(-4deg) scale(0.46)',
+                      'perspective(1400px) translate3d(0, 14px, 0) rotateX(8.5deg) rotateY(-5.5deg) rotateZ(-3.6deg) scale(0.46)',
                   }}
                 >
-                  <video
-                    src="/videos/india-aerial-4k.mp4"
-                    poster="/images/taj-sunrise-4k.jpg"
-                    autoPlay
-                    loop
-                    muted
-                    playsInline
-                    preload="metadata"
-                    className="absolute inset-0 h-full w-full object-cover"
-                  />
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0"
-                    style={{
-                      background:
-                        'radial-gradient(ellipse 68% 58% at 50% 50%, rgba(10,12,18,0.42) 0%, rgba(10,12,18,0.16) 60%, rgba(10,12,18,0.48) 100%)',
-                    }}
-                  />
+                  <div className="relative h-full w-full overflow-hidden rounded-[34px] bg-[#0d1118] ring-1 ring-black/15">
+                    <video
+                      src="/videos/india-aerial-4k.mp4"
+                      poster="/images/taj-sunrise-4k.jpg"
+                      autoPlay
+                      loop
+                      muted
+                      playsInline
+                      preload="metadata"
+                      className="absolute inset-0 h-full w-full object-cover"
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0"
+                      style={{
+                        background:
+                          'radial-gradient(ellipse 68% 58% at 50% 50%, rgba(10,12,18,0.40) 0%, rgba(10,12,18,0.14) 60%, rgba(10,12,18,0.44) 100%)',
+                      }}
+                    />
 
-                  {/* Centered Interactive Lusion Lockup: "India [ ▶ ] Unfolded" */}
-                  <div className="relative z-10 flex h-full w-full flex-col items-center justify-center px-6 text-center">
-                    <div className="flex flex-wrap items-center justify-center gap-3 sm:gap-6">
-                      <span
-                        className="font-s3-sans font-medium uppercase tracking-[0.06em] text-white"
-                        style={{
-                          fontSize: 'clamp(30px, 4.4vw, 66px)',
-                          textShadow: '0 8px 34px rgba(0,0,0,0.42)',
-                        }}
-                      >
-                        India,
-                      </span>
+                    {/* Crisp Centered Iconic Lockup (zero tiny paragraph clutter when compact) */}
+                    <div className="relative z-10 flex h-full w-full items-center justify-center px-6 text-center">
+                      <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-7">
+                        <span
+                          className="font-s3-sans font-medium uppercase tracking-[0.06em] text-white"
+                          style={{
+                            fontSize: 'clamp(34px, 5vw, 72px)',
+                            textShadow: '0 8px 34px rgba(0,0,0,0.42)',
+                          }}
+                        >
+                          India,
+                        </span>
 
-                      <button
-                        type="button"
-                        onClick={() => setReelOpen(true)}
-                        aria-label="Play full 4K India aerial reel"
-                        className="relative flex h-12 w-20 sm:h-[62px] sm:w-[106px] items-center justify-center rounded-full bg-white text-[#14161a] shadow-[0_14px_40px_rgba(0,0,0,0.32)] transition-all duration-300 hover:scale-105 hover:bg-[#f39419] hover:text-white cursor-pointer"
-                      >
-                        <Play className="h-5 w-5 sm:h-6 sm:w-6 fill-current translate-x-0.5" />
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => setReelOpen(true)}
+                          aria-label="Play full 4K India aerial reel"
+                          className="relative flex h-14 w-24 sm:h-[68px] sm:w-[116px] items-center justify-center rounded-full bg-white text-[#14161a] shadow-[0_14px_40px_rgba(0,0,0,0.32)] transition-all duration-300 hover:scale-105 hover:bg-[#f39419] hover:text-white cursor-pointer"
+                        >
+                          <Play className="h-5 w-5 sm:h-6 sm:w-6 fill-current translate-x-0.5" />
+                        </button>
 
-                      <span
-                        className="font-s3-display italic font-normal text-[#f4d7c4]"
-                        style={{
-                          fontSize: 'clamp(36px, 5vw, 74px)',
-                          textShadow: '0 8px 34px rgba(0,0,0,0.42)',
-                        }}
-                      >
-                        Unfolded
-                      </span>
+                        <span
+                          className="font-s3-display italic font-normal text-[#f4d7c4]"
+                          style={{
+                            fontSize: 'clamp(40px, 5.6vw, 80px)',
+                            textShadow: '0 8px 34px rgba(0,0,0,0.42)',
+                          }}
+                        >
+                          Unfolded
+                        </span>
+                      </div>
                     </div>
-
-                    <p
-                      className="font-s3-sans mt-4 max-w-lg text-xs sm:text-[15px] text-white/90"
-                      style={{ textShadow: '0 2px 14px rgba(0,0,0,0.6)' }}
-                    >
-                      Six flagship circuits crafted across India — watch the 4K aerial reel or scroll below.
-                    </p>
                   </div>
+                </div>
+
+                {/* 1:1 Unscaled Bottom Scroll Prompt (fades gracefully downward on expand) */}
+                <div
+                  ref={lusionBottomPromptRef}
+                  className="pointer-events-none absolute inset-x-0 bottom-5 sm:bottom-8 z-30 flex justify-center px-6 will-change-transform"
+                >
+                  <span className="inline-flex items-center gap-2 rounded-full border border-[#14161a]/12 bg-white/85 px-4 py-1.5 backdrop-blur-sm font-mono-coord text-[10px] uppercase tracking-[0.22em] text-[#14161a]/75 shadow-[0_4px_14px_rgba(0,0,0,0.04)]">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#f39419]" />
+                    Scroll to expand full 4K · or watch reel
+                  </span>
                 </div>
               </div>
 
