@@ -54,6 +54,17 @@ export default function App() {
       else window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
+    if (id === 'section-hero' && openingSectionRef.current) {
+      const heroLandY = Math.max(
+        0,
+        openingSectionRef.current.offsetTop +
+          openingSectionRef.current.offsetHeight -
+          window.innerHeight
+      );
+      if (lenisRef.current) lenisRef.current.scrollTo(heroLandY, { duration: 1.5 });
+      else window.scrollTo({ top: heroLandY, behavior: 'smooth' });
+      return;
+    }
     const el = document.getElementById(id);
     if (!el) return;
     if (lenisRef.current) {
@@ -63,27 +74,27 @@ export default function App() {
     }
   };
 
-  const heroReveal = Math.max(0, Math.min(1, (openingProgress - 0.72) / 0.28));
-  const navVisible = openingProgress > 0.75;
+  const heroReveal = Math.max(0, Math.min(1, (openingProgress - 0.68) / 0.28));
+  const navVisible = openingProgress > 0.78;
 
   return (
     <div className="relative min-h-screen bg-[#07080c] text-[#f4f1ea]">
-      {/* Fixed Shared 3D WebGL Stage */}
+      {/* Fixed Shared WebGL2 Stage + Cloud-Flight Curtain */}
       <WorldCanvas3D openingProgressRef={openingProgressRef} />
 
-      {/* Minimal Navbar (revealed smoothly as Section 1 unlocks into Hero) */}
+      {/* Minimal Navbar (revealed smoothly as volumetric clouds part into Hero) */}
       <Navbar visible={navVisible} onScrollTo={scrollToId} />
 
       {/* Vertical Scrollable Sections */}
-      <main className="relative z-10">
-        {/* SECTION 1: Opening Animation (Pure Igloo Void + Crystal Compass Portal) */}
+      <main className="relative">
+        {/* SECTION 1: Opening Animation (Taj Mahal 6-Stage Disassembly -> Cloud Flight) */}
         <OpeningSection
           sectionRef={openingSectionRef}
           progress={openingProgress}
           onSkipToHero={() => scrollToId('section-hero')}
         />
 
-        {/* SECTION 2: Hero (Main Identity / Navbar / Atmospheric Video + CTA) */}
+        {/* SECTION 2: Hero (Pinned underneath parting clouds so zero black gap occurs) */}
         <HeroSection
           revealProgress={heroReveal}
           onDiscoverClick={() => scrollToId('section-discover')}
@@ -94,7 +105,7 @@ export default function App() {
         <section
           id="section-discover"
           aria-label="Discover India Placeholder"
-          className="relative flex min-h-[70vh] flex-col items-center justify-center border-t border-white/10 bg-[#07080c] px-6 text-center"
+          className="relative z-30 flex min-h-[70vh] flex-col items-center justify-center border-t border-white/10 bg-[#07080c] px-6 text-center"
         >
           <span className="font-mono-coord rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-[11px] uppercase tracking-[0.22em] text-[#f39419]">
             Section 03 · Next Up

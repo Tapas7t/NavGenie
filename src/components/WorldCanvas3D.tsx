@@ -32,7 +32,7 @@ uniform float uImgAspect;
 uniform vec2 uCursorScreen;
 uniform float uCursorActive;
 uniform float uStagePos;     // continuous 0.0 .. 5.0
-uniform float uDiveProgress; // 0.0 .. 1.0 entering Section 2 Hero
+uniform float uDiveProgress; // 0.0 .. 1.0 volumetric cloud curtain flight into Section 2 Hero
 uniform vec2 uCamShift;
 uniform float uZoom;
 
@@ -102,7 +102,6 @@ vec3 sampleStage(int idx, vec2 uv) {
   return texture(uStage5, uv).rgb;
 }
 
-// Pseudo-3D depth map matching the low-angle 3/4 Taj Mahal composition
 float approxDepth(vec2 uv) {
   float rightForeground = smoothstep(0.68, 0.92, uv.x) * (1.0 - smoothstep(0.75, 0.98, uv.y));
   float mainMonument = smoothstep(0.22, 0.78, uv.x) * (1.0 - smoothstep(0.65, 0.92, uv.y));
@@ -117,16 +116,22 @@ void main() {
     return;
   }
 
+  // Once the cloud curtain completely parts at dive >= 0.995, clear fully transparent to Hero
+  if (uDiveProgress >= 0.995) {
+    fragColor = vec4(0.0, 0.0, 0.0, 0.0);
+    return;
+  }
+
   vec2 uv = toCoverUv(vUv);
   vec2 cursorImg = toCoverUv(uCursorScreen);
 
-  // Low-angle 2.5D depth parallax & gentle camera dive toward central arch
+  // Low-angle 2.5D depth parallax & smooth camera push toward glowing central arch
   vec2 focalCenter = mix(vec2(0.54, 0.46), vec2(0.51, 0.43), uDiveProgress);
   float dHint = approxDepth(uv);
   vec2 camUv = (uv - focalCenter) / uZoom + focalCenter;
   camUv -= uCamShift * (0.008 + dHint * 0.024) * (1.0 - uDiveProgress * 0.75);
 
-  // Mirror water pool shimmer strictly below the Charbagh horizon (~0.175 from bottom)
+  // Mirror water pool shimmer strictly below Charbagh horizon (~0.175)
   float waterMask = 1.0 - smoothstep(0.155, 0.185, camUv.y);
   if (waterMask > 0.001) {
     float rip1 = sin(camUv.y * 230.0 - uTime * 2.2 + camUv.x * 16.0) * 0.0014;
@@ -147,12 +152,12 @@ void main() {
   vec3 colB = sampleStage(idxB, clampedUv);
   vec3 baseCol = mix(colA, colB, blend);
 
-  // Subtle luminous seam breath across freshly cracked edges between stages
+  // Subtle luminous seam breath across freshly cracked edges
   float seamDiff = length(colB - colA);
   float seamPulse = 4.0 * blend * (1.0 - blend) * smoothstep(0.06, 0.35, seamDiff);
   baseCol += vec3(1.0, 0.66, 0.28) * seamPulse * 0.18;
 
-  // CURSOR INTERACTION: Smooth architectural moonlight brightness beam ONLY (never explodes on hover)
+  // CURSOR INTERACTION: Brightness-only architectural moonlight spotlight (no hover explode)
   if (uCursorActive > 0.001) {
     vec2 aspectVec = vec2(uImgAspect, 1.0);
     float cDist = length((camUv - cursorImg) * aspectVec);
@@ -167,37 +172,35 @@ void main() {
     baseCol += baseCol * waterSpot * 0.35;
   }
 
-  // VOLUMETRIC NIGHT CLOUDS (2 depth bands + mirror pool reflection)
+  // Persistent subtle Section 1 clouds (upper night cumulus + low Yamuna riverbank plumes)
   float explodeFactor = clamp(uStagePos / 5.0, 0.0, 1.0);
   float luma = dot(baseCol, vec3(0.299, 0.587, 0.114));
-  float cloudFadeOut = 1.0 - smoothstep(0.3, 0.95, uDiveProgress);
+  float bgFade = 1.0 - smoothstep(0.0, 0.42, uDiveProgress);
 
-  // 1) High moonlit night cumulus wisps in upper sky behind dome & minarets
-  float skyZone = smoothstep(0.32, 0.72, camUv.y) * (1.0 - smoothstep(0.84, 1.0, camUv.y));
-  float skyVisibility = 1.0 - smoothstep(0.14, 0.32, luma);
-  if (skyZone * skyVisibility * cloudFadeOut > 0.01) {
-    vec4 skyClouds = renderCloudLayer(camUv, vec2(3.6, 5.2), vec2(-uTime * 0.018, uTime * 0.004), 0.50, 0.28);
-    float skyCloudAlpha = skyClouds.a * skyZone * skyVisibility * 0.56 * cloudFadeOut;
-    baseCol = mix(baseCol, skyClouds.rgb, skyCloudAlpha);
-  }
+  if (bgFade > 0.01) {
+    float skyZone = smoothstep(0.32, 0.72, camUv.y) * (1.0 - smoothstep(0.84, 1.0, camUv.y));
+    float skyVisibility = 1.0 - smoothstep(0.14, 0.32, luma);
+    if (skyZone * skyVisibility > 0.01) {
+      vec4 skyClouds = renderCloudLayer(camUv, vec2(3.6, 5.2), vec2(-uTime * 0.018, uTime * 0.004), 0.50, 0.28);
+      baseCol = mix(baseCol, skyClouds.rgb, skyClouds.a * skyZone * skyVisibility * 0.56 * bgFade);
+    }
 
-  // 2) Low rolling Yamuna riverbank cloud banks along terrace flanks
-  float bankHeight = exp(-pow((camUv.y - 0.235) * 9.5, 2.0));
-  if (bankHeight * cloudFadeOut > 0.015) {
-    float bankFlanks = smoothstep(0.52, 0.10, camUv.x) + smoothstep(0.76, 0.98, camUv.x) * 0.65;
-    vec4 bankClouds = renderCloudLayer(camUv, vec2(4.4, 7.5), vec2(-uTime * 0.032 + 2.1, -uTime * 0.006), 0.44, 0.30);
-    vec3 warmBankCloud = mix(bankClouds.rgb, vec3(0.76, 0.56, 0.36), explodeFactor * 0.35 * smoothstep(0.0, 0.5, camUv.x));
-    float bankAlpha = bankClouds.a * bankHeight * clamp(bankFlanks, 0.16, 1.0) * (0.48 + explodeFactor * 0.22) * cloudFadeOut;
-    baseCol = mix(baseCol, warmBankCloud, clamp(bankAlpha, 0.0, 0.78));
-  }
+    float bankHeight = exp(-pow((camUv.y - 0.235) * 9.5, 2.0));
+    if (bankHeight > 0.015) {
+      float bankFlanks = smoothstep(0.52, 0.10, camUv.x) + smoothstep(0.76, 0.98, camUv.x) * 0.65;
+      vec4 bankClouds = renderCloudLayer(camUv, vec2(4.4, 7.5), vec2(-uTime * 0.032 + 2.1, -uTime * 0.006), 0.44, 0.30);
+      vec3 warmBankCloud = mix(bankClouds.rgb, vec3(0.76, 0.56, 0.36), explodeFactor * 0.35 * smoothstep(0.0, 0.5, camUv.x));
+      float bankAlpha = bankClouds.a * bankHeight * clamp(bankFlanks, 0.16, 1.0) * (0.48 + explodeFactor * 0.22) * bgFade;
+      baseCol = mix(baseCol, warmBankCloud, clamp(bankAlpha, 0.0, 0.78));
+    }
 
-  // 3) Subtle cloud reflections in the dark Charbagh water mirror
-  if (waterMask * cloudFadeOut > 0.01) {
-    float refVis = (1.0 - smoothstep(0.08, 0.26, luma)) * waterMask * cloudFadeOut;
-    if (refVis > 0.01) {
-      vec2 refUv = vec2(camUv.x, 0.36 - camUv.y);
-      vec4 refClouds = renderCloudLayer(refUv, vec2(3.8, 5.6), vec2(-uTime * 0.022 + 1.0, uTime * 0.005), 0.48, 0.28);
-      baseCol = mix(baseCol, refClouds.rgb * 0.75, refClouds.a * refVis * 0.36);
+    if (waterMask > 0.01) {
+      float refVis = (1.0 - smoothstep(0.08, 0.26, luma)) * waterMask;
+      if (refVis > 0.01) {
+        vec2 refUv = vec2(camUv.x, 0.36 - camUv.y);
+        vec4 refClouds = renderCloudLayer(refUv, vec2(3.8, 5.6), vec2(-uTime * 0.022 + 1.0, uTime * 0.005), 0.48, 0.28);
+        baseCol = mix(baseCol, refClouds.rgb * 0.75, refClouds.a * refVis * 0.36 * bgFade);
+      }
     }
   }
 
@@ -211,23 +214,68 @@ void main() {
     float pd = length(puv - pOff);
     float glint = smoothstep(0.10, 0.0, pd) * (0.45 + 0.55 * sin(uTime * 2.4 + pr * 40.0));
     vec3 pTint = pr > 0.97 ? vec3(1.0, 0.76, 0.42) : vec3(0.68, 0.84, 1.0);
-    baseCol += pTint * glint * 0.45 * cloudFadeOut;
+    baseCol += pTint * glint * 0.45 * (1.0 - uDiveProgress * 0.6);
   }
 
-  // Warm central arch portal handoff into Section 2 Hero
-  if (uDiveProgress > 0.001) {
-    vec2 aspectVec = vec2(uImgAspect, 1.0);
-    float archGlow = exp(-pow(length((camUv - vec2(0.51, 0.43)) * aspectVec) * 2.6, 2.0));
-    baseCol += vec3(1.0, 0.68, 0.32) * archGlow * uDiveProgress * 0.46;
-    baseCol = mix(baseCol, vec3(0.027, 0.031, 0.047), smoothstep(0.32, 1.0, uDiveProgress));
-  }
-
-  // Cinematic vignette & fine film grain
+  // Soft perimeter vignette & fine film grain on Section 1 monument base
   float vig = 1.0 - smoothstep(0.5, 0.98, length((vUv - 0.5) * vec2(1.18, 1.0))) * 0.22;
   float grain = (hash(vUv * 920.0 + fract(uTime) * 67.0) - 0.5) * 0.012;
-  baseCol = baseCol * vig + grain;
+  baseCol = clamp(baseCol * vig + grain, 0.0, 1.0);
 
-  fragColor = vec4(clamp(baseCol, 0.0, 1.0), 1.0);
+  // ─── OPTION 1: Volumetric Cloud-Flight Curtain Into Hero (uDiveProgress: 0 -> 1) ───
+  if (uDiveProgress <= 0.001) {
+    fragColor = vec4(baseCol, 1.0);
+    return;
+  }
+
+  // Radial flying coordinates: clouds expand past camera edges as scroll advances
+  float screenAspect = uResolution.x / max(1.0, uResolution.y);
+  vec2 centered = vUv - vec2(0.51, 0.48);
+  vec2 aspectCentered = vec2(centered.x * screenAspect, centered.y);
+  float flyScale = 1.0 / (1.0 + uDiveProgress * 1.35);
+  vec2 flyUvFar = centered * (0.85 + 0.35 * flyScale) + vec2(0.5);
+  vec2 flyUvNear = centered * flyScale * 0.72 + vec2(0.5);
+
+  // Two opposing billowing volumetric cloud banks surging inward, then parting outward
+  vec4 farClouds = renderCloudLayer(
+    flyUvFar,
+    vec2(2.8 * screenAspect, 2.8),
+    vec2(-uTime * 0.025, uDiveProgress * 0.14),
+    0.34,
+    0.34
+  );
+  vec4 nearClouds = renderCloudLayer(
+    flyUvNear,
+    vec2(1.9 * screenAspect, 1.9),
+    vec2(uTime * 0.032 + 5.4, -uDiveProgress * 0.22),
+    0.26,
+    0.38
+  );
+
+  // Warm golden sanctum glow lingering in cloud cores early in flight -> crisp misty slate near Hero
+  float warmPhase = 1.0 - smoothstep(0.15, 0.72, uDiveProgress);
+  float centerCoreGlow = exp(-pow(length(aspectCentered) * 2.2, 2.0)) * warmPhase;
+  vec3 cloudColor = mix(farClouds.rgb * 1.15, nearClouds.rgb * 1.32, nearClouds.a * 0.72);
+  cloudColor = mix(cloudColor, vec3(0.95, 0.68, 0.38), centerCoreGlow * 0.52);
+
+  // Subtle moonlight rim contrast across billowing cumulus contours
+  float combinedNoise = clamp(farClouds.a * 0.6 + nearClouds.a * 0.75, 0.0, 1.0);
+
+  // Envelope:
+  // - Monument backdrop fades out smoothly once clouds thicken (0.10 -> 0.48) so Hero shows underneath
+  float tajAlpha = 1.0 - smoothstep(0.10, 0.48, uDiveProgress);
+
+  // - Cloud curtain surges full across view (0.0 -> 0.40), then parts cleanly from center outward (0.40 -> 1.0)
+  float cloudSurgeIn = smoothstep(0.0, 0.36, uDiveProgress);
+  float centerClear = smoothstep(0.38, 0.96, uDiveProgress + (0.65 - length(aspectCentered)) * 0.38);
+  float cloudCurtainAlpha = cloudSurgeIn * (1.0 - centerClear) * clamp(0.45 + combinedNoise * 0.85, 0.0, 1.0);
+  cloudCurtainAlpha *= (1.0 - smoothstep(0.84, 1.0, uDiveProgress));
+
+  // Composite Taj Mahal base underneath -> volumetric cloud curtain on top -> transparent over Hero!
+  vec3 outRgb = mix(baseCol, cloudColor, clamp(cloudCurtainAlpha / max(0.001, max(tajAlpha, cloudCurtainAlpha)), 0.0, 1.0));
+  float outAlpha = clamp(max(tajAlpha, cloudCurtainAlpha), 0.0, 1.0);
+
+  fragColor = vec4(clamp(outRgb, 0.0, 1.0), outAlpha);
 }
 `;
 
@@ -260,7 +308,8 @@ export function WorldCanvas3D({ openingProgressRef }: WorldCanvas3DProps) {
 
     const gl = canvas.getContext('webgl2', {
       antialias: true,
-      alpha: false,
+      alpha: true,
+      premultipliedAlpha: false,
       powerPreference: 'high-performance',
     });
     if (!gl) return;
@@ -403,8 +452,8 @@ export function WorldCanvas3D({ openingProgressRef }: WorldCanvas3DProps) {
       smoothCursorY += (targetCursorY - smoothCursorY) * (1 - Math.exp(-dt * 10));
 
       const idleSeconds = (now - lastMoveTime) / 1000;
-      const diveProgress = smoothstep(0.7, 1.0, smoothOpenP);
-      const explodeProgress = smoothstep(0.03, 0.72, smoothOpenP);
+      const explodeProgress = smoothstep(0.03, 0.66, smoothOpenP);
+      const diveProgress = smoothstep(0.64, 1.0, smoothOpenP);
       const stagePos = explodeProgress * 5.0;
 
       const desiredActive =
@@ -413,13 +462,16 @@ export function WorldCanvas3D({ openingProgressRef }: WorldCanvas3DProps) {
           : cursorPresence * (idleSeconds > 5.0 ? 0.3 : 1.0) * (1 - diveProgress);
       smoothActive += (desiredActive - smoothActive) * (1 - Math.exp(-dt * 6.5));
 
-      const zoom = 1.0 + explodeProgress * 0.055 + diveProgress * 0.74;
+      const zoom = 1.0 + explodeProgress * 0.055 + diveProgress * 0.55;
       const camShiftX = rm
         ? 0
         : (smoothCursorX - 0.5) * 0.45 * smoothActive + Math.sin(elapsed * 0.4) * 0.14;
       const camShiftY = rm
         ? 0
         : (smoothCursorY - 0.5) * 0.28 * smoothActive + explodeProgress * 0.22;
+
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
 
       gl.useProgram(program);
       stageUniforms.forEach((loc, idx) => gl.uniform1i(loc, idx));
@@ -455,7 +507,7 @@ export function WorldCanvas3D({ openingProgressRef }: WorldCanvas3DProps) {
   return (
     <div
       ref={containerRef}
-      className="fixed inset-0 z-0 overflow-hidden pointer-events-none"
+      className="fixed inset-0 z-20 overflow-hidden pointer-events-none"
       aria-hidden="true"
     >
       <canvas ref={canvasRef} className="block h-full w-full" />

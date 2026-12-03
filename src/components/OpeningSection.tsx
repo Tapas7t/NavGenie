@@ -37,25 +37,26 @@ export function OpeningSection({
     };
   }, []);
 
-  const uiOpacity = Math.max(0, Math.min(1, 1 - (progress - 0.5) / 0.2));
-  const explodeNorm = Math.max(0, Math.min(1, (progress - 0.03) / 0.69));
+  const uiOpacity = Math.max(0, Math.min(1, 1 - (progress - 0.48) / 0.18));
+  const explodeNorm = Math.max(0, Math.min(1, (progress - 0.03) / 0.63));
   const stageNum = Math.min(5, Math.floor(explodeNorm * 5 + 0.05));
+  const interactiveBtns = progress < 0.66;
 
   const stageLabel =
     progress < 0.04
       ? cursor.active
         ? 'MOONLIGHT SPECULAR HIGHLIGHT'
         : 'ASSEMBLED // SANCTUM'
-      : progress < 0.72
+      : progress < 0.66
         ? `STAGE ${stageNum} / 5 // PIECE-BY-PIECE EXPLOSION`
-        : 'ENTERING // HERO';
+        : 'CLOUD FLIGHT // HERO';
 
   return (
     <section
       ref={sectionRef}
       id="section-opening"
       aria-label="Opening Animation"
-      className="relative h-[290vh]"
+      className="relative z-30 h-[260vh] pointer-events-none"
     >
       <div
         className="sticky top-0 flex h-screen w-full flex-col justify-between px-6 py-7 sm:px-14 sm:py-11 pointer-events-none overflow-hidden"
@@ -84,7 +85,8 @@ export function OpeningSection({
             <button
               type="button"
               onClick={onSkipToHero}
-              className="pointer-events-auto rounded-full border border-white/20 bg-white/5 backdrop-blur-sm px-3.5 py-1.5 text-[10px] tracking-[0.18em] text-white/85 hover:bg-white/15 hover:text-white transition-colors cursor-pointer"
+              style={{ pointerEvents: interactiveBtns ? 'auto' : 'none' }}
+              className="rounded-full border border-white/20 bg-white/5 backdrop-blur-sm px-3.5 py-1.5 text-[10px] tracking-[0.18em] text-white/85 hover:bg-white/15 hover:text-white transition-colors cursor-pointer"
             >
               ENTER HERO ↓
             </button>
@@ -118,7 +120,8 @@ export function OpeningSection({
           <button
             type="button"
             onClick={onSkipToHero}
-            className="pointer-events-auto flex items-center gap-3 text-white/80 hover:text-white transition-colors cursor-pointer"
+            style={{ pointerEvents: interactiveBtns ? 'auto' : 'none' }}
+            className="flex items-center gap-3 text-white/80 hover:text-white transition-colors cursor-pointer"
           >
             <span className="hidden sm:inline font-mono-coord text-[10px] uppercase tracking-[0.26em]">
               Scroll to Disassemble &amp; Enter

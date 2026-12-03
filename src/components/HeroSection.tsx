@@ -24,11 +24,14 @@ export function HeroSection({
     <section
       id="section-hero"
       aria-label="NavGenie Hero"
-      className="relative flex min-h-screen w-full flex-col justify-between overflow-hidden px-6 pt-28 pb-10 sm:px-12 sm:pt-32 sm:pb-12"
-      style={{
-        opacity: clamped,
-      }}
+      className="relative z-10 -mt-[150vh] h-[168vh] w-full"
     >
+      <div
+        className="sticky top-0 flex h-screen w-full flex-col justify-between overflow-hidden px-6 pt-28 pb-10 sm:px-12 sm:pt-32 sm:pb-12"
+        style={{
+          opacity: clamped,
+        }}
+      >
       {/* Seamless Atmospheric Video + 4K Ladakh Fallback Layer */}
       <div
         aria-hidden="true"
@@ -140,6 +143,7 @@ export function HeroSection({
           <span>03 // Discover Map</span>
           <ArrowDown className="h-3.5 w-3.5" />
         </button>
+      </div>
       </div>
     </section>
   );
