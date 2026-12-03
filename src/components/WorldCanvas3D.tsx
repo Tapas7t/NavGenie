@@ -18,17 +18,21 @@ precision highp float;
 in vec2 vUv;
 out vec4 fragColor;
 
-uniform sampler2D uAssembled;
-uniform sampler2D uExploded;
+uniform sampler2D uStage0;
+uniform sampler2D uStage1;
+uniform sampler2D uStage2;
+uniform sampler2D uStage3;
+uniform sampler2D uStage4;
+uniform sampler2D uStage5;
+
 uniform float uLoaded;
 uniform float uTime;
 uniform vec2 uResolution;
 uniform float uImgAspect;
 uniform vec2 uCursorScreen;
 uniform float uCursorActive;
-uniform float uCursorBoost;
-uniform float uExplodeGlobal;
-uniform float uDiveProgress;
+uniform float uStagePos;     // continuous 0.0 .. 5.0
+uniform float uDiveProgress; // 0.0 .. 1.0 entering Section 2 Hero
 uniform vec2 uCamShift;
 uniform float uZoom;
 
@@ -47,15 +51,32 @@ float noise(vec2 p) {
   );
 }
 
-float fbm(vec2 p) {
+// 5-octave smooth noise for billowing volumetric cloud puffs
+float fbm5(vec2 p) {
   float v = 0.0;
-  float a = 0.5;
-  for (int i = 0; i < 4; i++) {
+  float a = 0.52;
+  mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
+  for (int i = 0; i < 5; i++) {
     v += a * noise(p);
-    p *= 2.03;
+    p = rot * p * 2.04 + vec2(11.3, 5.7);
     a *= 0.5;
   }
   return v;
+}
+
+// Volumetric real night cloud density + directional top moonlight self-shadowing
+vec4 renderCloudLayer(vec2 uv, vec2 scale, vec2 drift, float densityThreshold, float softness) {
+  vec2 p = uv * scale + drift;
+  vec2 warp = vec2(fbm5(p * 0.72), fbm5(p * 0.72 + vec2(4.2, 1.9)));
+  float d = fbm5(p + warp * 0.85);
+  float alpha = smoothstep(densityThreshold, densityThreshold + softness, d);
+
+  float litSample = fbm5(p + warp * 0.85 + vec2(0.055, 0.085));
+  float selfShadow = smoothstep(-0.18, 0.16, litSample - d);
+  vec3 shadowCol = vec3(0.07, 0.12, 0.21);
+  vec3 silverTop = vec3(0.46, 0.58, 0.74);
+  vec3 cloudCol = mix(silverTop, shadowCol, selfShadow);
+  return vec4(cloudCol, alpha);
 }
 
 // Responsive aspect-preserving object-fit: cover mapping centered on monument focal zone
@@ -72,8 +93,16 @@ vec2 toCoverUv(vec2 screenUv) {
   return uv;
 }
 
-// Pseudo-3D depth map matching the low-angle 3/4 Taj Mahal composition:
-// right foreground minaret closest -> central dome & arches mid -> horizon sky/mist farthest
+vec3 sampleStage(int idx, vec2 uv) {
+  if (idx <= 0) return texture(uStage0, uv).rgb;
+  if (idx == 1) return texture(uStage1, uv).rgb;
+  if (idx == 2) return texture(uStage2, uv).rgb;
+  if (idx == 3) return texture(uStage3, uv).rgb;
+  if (idx == 4) return texture(uStage4, uv).rgb;
+  return texture(uStage5, uv).rgb;
+}
+
+// Pseudo-3D depth map matching the low-angle 3/4 Taj Mahal composition
 float approxDepth(vec2 uv) {
   float rightForeground = smoothstep(0.68, 0.92, uv.x) * (1.0 - smoothstep(0.75, 0.98, uv.y));
   float mainMonument = smoothstep(0.22, 0.78, uv.x) * (1.0 - smoothstep(0.65, 0.92, uv.y));
@@ -83,7 +112,6 @@ float approxDepth(vec2 uv) {
 
 void main() {
   if (uLoaded < 0.5) {
-    // Deep pre-dawn obsidian base while textures decode
     vec3 bg = mix(vec3(0.02, 0.04, 0.08), vec3(0.01, 0.02, 0.045), vUv.y);
     fragColor = vec4(bg, 1.0);
     return;
@@ -92,7 +120,7 @@ void main() {
   vec2 uv = toCoverUv(vUv);
   vec2 cursorImg = toCoverUv(uCursorScreen);
 
-  // Camera dolly zoom + hero sanctuary dive + 2.5D depth parallax
+  // Low-angle 2.5D depth parallax & gentle camera dive toward central arch
   vec2 focalCenter = mix(vec2(0.54, 0.46), vec2(0.51, 0.43), uDiveProgress);
   float dHint = approxDepth(uv);
   vec2 camUv = (uv - focalCenter) / uZoom + focalCenter;
@@ -108,96 +136,109 @@ void main() {
   }
 
   vec2 clampedUv = clamp(camUv, vec2(0.002), vec2(0.998));
-  vec3 colA = texture(uAssembled, clampedUv).rgb;
-  vec3 colE = texture(uExploded, clampedUv).rgb;
 
-  // Interactive cursor proximity fracture field + water mirror reflection of fracture
-  vec2 aspectVec = vec2(uImgAspect, 1.0);
-  float cursorDist = length((camUv - cursorImg) * aspectVec);
-  float mirrorCursorDist = length((camUv - vec2(cursorImg.x, 0.34 - cursorImg.y)) * aspectVec);
+  // Smooth continuous 6-stage piece-by-piece progression (0.0 -> 5.0)
+  float s = clamp(uStagePos, 0.0, 5.0);
+  int idxA = int(floor(s));
+  int idxB = min(5, idxA + 1);
+  float blend = smoothstep(0.0, 1.0, fract(s));
 
-  float fractureContour = fbm(camUv * 12.0 + vec2(0.3, 0.7));
-  float cursorRadius = 0.23 + uCursorBoost * 0.07;
-  float cursorInfluence =
-    smoothstep(cursorRadius, 0.025, cursorDist + (fractureContour - 0.5) * 0.04) *
-    uCursorActive;
-  float waterCursorInfluence =
-    smoothstep(cursorRadius * 0.92, 0.025, mirrorCursorDist) *
-    uCursorActive *
-    waterMask;
+  vec3 colA = sampleStage(idxA, clampedUv);
+  vec3 colB = sampleStage(idxB, clampedUv);
+  vec3 baseCol = mix(colA, colB, blend);
 
-  // Scroll-driven staggered architectural explosion radiating outward from central sanctum
-  float monumentDist = length((camUv - vec2(0.55, 0.44)) * vec2(1.4, 1.0));
-  float staggeredGlobal = smoothstep(
-    0.0,
-    0.34,
-    uExplodeGlobal * 1.34 - monumentDist * 0.42 + (fractureContour - 0.5) * 0.1
-  );
+  // Subtle luminous seam breath across freshly cracked edges between stages
+  float seamDiff = length(colB - colA);
+  float seamPulse = 4.0 * blend * (1.0 - blend) * smoothstep(0.06, 0.35, seamDiff);
+  baseCol += vec3(1.0, 0.66, 0.28) * seamPulse * 0.18;
 
-  float explodeT = clamp(
-    max(max(cursorInfluence, waterCursorInfluence), staggeredGlobal),
-    0.0,
-    1.0
-  );
+  // CURSOR INTERACTION: Smooth architectural moonlight brightness beam ONLY (never explodes on hover)
+  if (uCursorActive > 0.001) {
+    vec2 aspectVec = vec2(uImgAspect, 1.0);
+    float cDist = length((camUv - cursorImg) * aspectVec);
+    float mirrorDist = length((camUv - vec2(cursorImg.x, 0.34 - cursorImg.y)) * aspectVec);
+    float spot = exp(-pow(cDist * 4.4, 2.0)) * uCursorActive;
+    float waterSpot = exp(-pow(mirrorDist * 4.8, 2.0)) * uCursorActive * waterMask;
 
-  // Subtle glassy structural dispersion along active fracture frontier
-  float waveEdge = 4.0 * explodeT * (1.0 - explodeT);
-  vec2 outwardDir = normalize(camUv - vec2(0.55, 0.42) + vec2(0.0001));
-  vec2 splitOffset = outwardDir * waveEdge * (0.0028 + uDiveProgress * 0.005);
+    float lum = dot(baseCol, vec3(0.299, 0.587, 0.114));
+    float detailBoost = smoothstep(0.03, 0.55, lum);
+    baseCol += baseCol * spot * (0.34 + 0.42 * detailBoost);
+    baseCol += vec3(0.55, 0.72, 0.96) * spot * detailBoost * 0.10;
+    baseCol += baseCol * waterSpot * 0.35;
+  }
 
-  float diffMag = length(colE - colA);
-  vec3 colExplSplit;
-  colExplSplit.r = texture(uExploded, clamp(camUv + splitOffset * 0.7, vec2(0.002), vec2(0.998))).r;
-  colExplSplit.g = texture(uExploded, clamp(camUv + splitOffset * 0.35, vec2(0.002), vec2(0.998))).g;
-  colExplSplit.b = texture(uExploded, clamp(camUv - splitOffset * 0.25, vec2(0.002), vec2(0.998))).b;
+  // VOLUMETRIC NIGHT CLOUDS (2 depth bands + mirror pool reflection)
+  float explodeFactor = clamp(uStagePos / 5.0, 0.0, 1.0);
+  float luma = dot(baseCol, vec3(0.299, 0.587, 0.114));
+  float cloudFadeOut = 1.0 - smoothstep(0.3, 0.95, uDiveProgress);
 
-  vec3 baseCol = mix(colA, colExplSplit, smoothstep(0.06, 0.94, explodeT));
+  // 1) High moonlit night cumulus wisps in upper sky behind dome & minarets
+  float skyZone = smoothstep(0.32, 0.72, camUv.y) * (1.0 - smoothstep(0.84, 1.0, camUv.y));
+  float skyVisibility = 1.0 - smoothstep(0.14, 0.32, luma);
+  if (skyZone * skyVisibility * cloudFadeOut > 0.01) {
+    vec4 skyClouds = renderCloudLayer(camUv, vec2(3.6, 5.2), vec2(-uTime * 0.018, uTime * 0.004), 0.50, 0.28);
+    float skyCloudAlpha = skyClouds.a * skyZone * skyVisibility * 0.56 * cloudFadeOut;
+    baseCol = mix(baseCol, skyClouds.rgb, skyCloudAlpha);
+  }
 
-  // Warm tungsten fissure light spilling along newly separated marble edges
-  float crackGlow = waveEdge * smoothstep(0.08, 0.42, diffMag) * 0.28;
-  baseCol += vec3(1.0, 0.64, 0.24) * crackGlow;
+  // 2) Low rolling Yamuna riverbank cloud banks along terrace flanks
+  float bankHeight = exp(-pow((camUv.y - 0.235) * 9.5, 2.0));
+  if (bankHeight * cloudFadeOut > 0.015) {
+    float bankFlanks = smoothstep(0.52, 0.10, camUv.x) + smoothstep(0.76, 0.98, camUv.x) * 0.65;
+    vec4 bankClouds = renderCloudLayer(camUv, vec2(4.4, 7.5), vec2(-uTime * 0.032 + 2.1, -uTime * 0.006), 0.44, 0.30);
+    vec3 warmBankCloud = mix(bankClouds.rgb, vec3(0.76, 0.56, 0.36), explodeFactor * 0.35 * smoothstep(0.0, 0.5, camUv.x));
+    float bankAlpha = bankClouds.a * bankHeight * clamp(bankFlanks, 0.16, 1.0) * (0.48 + explodeFactor * 0.22) * cloudFadeOut;
+    baseCol = mix(baseCol, warmBankCloud, clamp(bankAlpha, 0.0, 0.78));
+  }
 
-  // Subtle cool frosted moonlight halo near active cursor field
-  float cursorRim =
-    smoothstep(cursorRadius * 0.84, cursorRadius * 0.52, cursorDist) *
-    smoothstep(0.03, cursorRadius * 0.52, cursorDist) *
-    uCursorActive;
-  baseCol += vec3(0.45, 0.7, 0.96) * cursorRim * smoothstep(0.08, 0.38, diffMag) * 0.16;
-
-  // Rolling Yamuna River blue-hour mist along lower terrace edge
-  float mistBand = exp(-pow((camUv.y - 0.22) * 14.0, 2.0));
-  float mistNoise = fbm(vec2(camUv.x * 5.2 - uTime * 0.04, camUv.y * 8.0 + uTime * 0.01));
-  float mistAlpha = mistBand * smoothstep(0.35, 0.78, mistNoise) * 0.16;
-  baseCol = mix(baseCol, vec3(0.42, 0.52, 0.66), mistAlpha);
+  // 3) Subtle cloud reflections in the dark Charbagh water mirror
+  if (waterMask * cloudFadeOut > 0.01) {
+    float refVis = (1.0 - smoothstep(0.08, 0.26, luma)) * waterMask * cloudFadeOut;
+    if (refVis > 0.01) {
+      vec2 refUv = vec2(camUv.x, 0.36 - camUv.y);
+      vec4 refClouds = renderCloudLayer(refUv, vec2(3.8, 5.6), vec2(-uTime * 0.022 + 1.0, uTime * 0.005), 0.48, 0.28);
+      baseCol = mix(baseCol, refClouds.rgb * 0.75, refClouds.a * refVis * 0.36);
+    }
+  }
 
   // Subtle suspended midnight frost & golden dust motes
-  vec2 particleGrid = camUv * vec2(32.0, 18.0) - vec2(uTime * 0.055, uTime * 0.13);
+  vec2 particleGrid = camUv * vec2(32.0, 18.0) - vec2(uTime * 0.05, uTime * 0.12);
   vec2 pid = floor(particleGrid);
   vec2 puv = fract(particleGrid) - 0.5;
   float pr = hash(pid);
-  if (pr > 0.935) {
+  if (pr > 0.94) {
     vec2 pOff = vec2(hash(pid + 3.1) - 0.5, hash(pid + 7.7) - 0.5) * 0.45;
     float pd = length(puv - pOff);
-    float glint = smoothstep(0.11, 0.0, pd) * (0.45 + 0.55 * sin(uTime * 2.5 + pr * 40.0));
+    float glint = smoothstep(0.10, 0.0, pd) * (0.45 + 0.55 * sin(uTime * 2.4 + pr * 40.0));
     vec3 pTint = pr > 0.97 ? vec3(1.0, 0.76, 0.42) : vec3(0.68, 0.84, 1.0);
-    baseCol += pTint * glint * 0.52;
+    baseCol += pTint * glint * 0.45 * cloudFadeOut;
   }
 
-  // Smooth warm arch entry glow + portal fade into Section 2 Hero
+  // Warm central arch portal handoff into Section 2 Hero
   if (uDiveProgress > 0.001) {
+    vec2 aspectVec = vec2(uImgAspect, 1.0);
     float archGlow = exp(-pow(length((camUv - vec2(0.51, 0.43)) * aspectVec) * 2.6, 2.0));
-    baseCol += vec3(1.0, 0.68, 0.32) * archGlow * uDiveProgress * 0.48;
-    baseCol = mix(baseCol, vec3(0.025, 0.03, 0.045), smoothstep(0.35, 1.0, uDiveProgress));
+    baseCol += vec3(1.0, 0.68, 0.32) * archGlow * uDiveProgress * 0.46;
+    baseCol = mix(baseCol, vec3(0.027, 0.031, 0.047), smoothstep(0.32, 1.0, uDiveProgress));
   }
 
-  // Soft perimeter vignette + subtle film grain
-  float vig = 1.0 - smoothstep(0.5, 0.98, length((vUv - 0.5) * vec2(1.18, 1.0))) * 0.24;
-  float grain = (hash(vUv * 900.0 + fract(uTime) * 67.0) - 0.5) * 0.013;
+  // Cinematic vignette & fine film grain
+  float vig = 1.0 - smoothstep(0.5, 0.98, length((vUv - 0.5) * vec2(1.18, 1.0))) * 0.22;
+  float grain = (hash(vUv * 920.0 + fract(uTime) * 67.0) - 0.5) * 0.012;
   baseCol = baseCol * vig + grain;
 
   fragColor = vec4(clamp(baseCol, 0.0, 1.0), 1.0);
 }
 `;
+
+const STAGE_PATHS = [
+  '/images/taj-igloo-assembled.jpg',
+  '/images/taj-stage-1-20pct.jpg',
+  '/images/taj-stage-2-40pct.jpg',
+  '/images/taj-stage-3-65pct.jpg',
+  '/images/taj-stage-4-80pct.jpg',
+  '/images/taj-igloo-exploded.jpg',
+];
 
 function clamp01(v: number): number {
   return v < 0 ? 0 : v > 1 ? 1 : v;
@@ -259,17 +300,17 @@ export function WorldCanvas3D({ openingProgressRef }: WorldCanvas3DProps) {
     gl.enableVertexAttribArray(posLoc);
     gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
 
+    const stageUniforms = STAGE_PATHS.map((_, idx) =>
+      gl.getUniformLocation(program, `uStage${idx}`)
+    );
     const uniforms = {
-      uAssembled: gl.getUniformLocation(program, 'uAssembled'),
-      uExploded: gl.getUniformLocation(program, 'uExploded'),
       uLoaded: gl.getUniformLocation(program, 'uLoaded'),
       uTime: gl.getUniformLocation(program, 'uTime'),
       uResolution: gl.getUniformLocation(program, 'uResolution'),
       uImgAspect: gl.getUniformLocation(program, 'uImgAspect'),
       uCursorScreen: gl.getUniformLocation(program, 'uCursorScreen'),
       uCursorActive: gl.getUniformLocation(program, 'uCursorActive'),
-      uCursorBoost: gl.getUniformLocation(program, 'uCursorBoost'),
-      uExplodeGlobal: gl.getUniformLocation(program, 'uExplodeGlobal'),
+      uStagePos: gl.getUniformLocation(program, 'uStagePos'),
       uDiveProgress: gl.getUniformLocation(program, 'uDiveProgress'),
       uCamShift: gl.getUniformLocation(program, 'uCamShift'),
       uZoom: gl.getUniformLocation(program, 'uZoom'),
@@ -280,7 +321,7 @@ export function WorldCanvas3D({ openingProgressRef }: WorldCanvas3DProps) {
     let imgAspect = 1376 / 768;
     let disposed = false;
 
-    const loadTexture = (src: string, unit: number) => {
+    STAGE_PATHS.forEach((src, unit) => {
       const img = new Image();
       img.onload = () => {
         if (disposed) return;
@@ -301,10 +342,7 @@ export function WorldCanvas3D({ openingProgressRef }: WorldCanvas3DProps) {
         loadedCount += 1;
       };
       img.src = src;
-    };
-
-    loadTexture('/images/taj-igloo-assembled.jpg', 0);
-    loadTexture('/images/taj-igloo-exploded.jpg', 1);
+    });
 
     let width = 1280;
     let height = 720;
@@ -328,16 +366,11 @@ export function WorldCanvas3D({ openingProgressRef }: WorldCanvas3DProps) {
     let smoothCursorX = 0.56;
     let smoothCursorY = 0.55;
     let cursorPresence = 0;
-    let cursorVelocity = 0;
     let lastMoveTime = 0;
 
     const onPointerMove = (e: PointerEvent) => {
-      const nx = clamp01(e.clientX / (window.innerWidth || 1));
-      const ny = clamp01(1 - e.clientY / (window.innerHeight || 1));
-      const dist = Math.hypot(nx - targetCursorX, ny - targetCursorY);
-      cursorVelocity = Math.min(1, cursorVelocity + dist * 6.5);
-      targetCursorX = nx;
-      targetCursorY = ny;
+      targetCursorX = clamp01(e.clientX / (window.innerWidth || 1));
+      targetCursorY = clamp01(1 - e.clientY / (window.innerHeight || 1));
       cursorPresence = 1;
       lastMoveTime = performance.now();
     };
@@ -364,42 +397,39 @@ export function WorldCanvas3D({ openingProgressRef }: WorldCanvas3DProps) {
       const elapsed = rm ? 0 : (now - startTime) / 1000;
 
       const targetP = clamp01(openingProgressRef.current);
-      smoothOpenP = rm ? targetP : smoothOpenP + (targetP - smoothOpenP) * (1 - Math.exp(-dt * 8));
+      smoothOpenP = rm ? targetP : smoothOpenP + (targetP - smoothOpenP) * (1 - Math.exp(-dt * 8.5));
 
       smoothCursorX += (targetCursorX - smoothCursorX) * (1 - Math.exp(-dt * 10));
       smoothCursorY += (targetCursorY - smoothCursorY) * (1 - Math.exp(-dt * 10));
-      cursorVelocity *= Math.exp(-dt * 4.5);
 
       const idleSeconds = (now - lastMoveTime) / 1000;
-      const diveProgress = smoothstep(0.68, 1.0, smoothOpenP);
-      const explodeGlobal = smoothstep(0.04, 0.7, smoothOpenP);
+      const diveProgress = smoothstep(0.7, 1.0, smoothOpenP);
+      const explodeProgress = smoothstep(0.03, 0.72, smoothOpenP);
+      const stagePos = explodeProgress * 5.0;
 
-      // Keep cursor field responsive while exploring assembled monument; gently fade during Hero entry
       const desiredActive =
         lastMoveTime === 0
           ? 0
-          : cursorPresence * (idleSeconds > 5.5 ? 0.35 : 1.0) * (1 - diveProgress);
+          : cursorPresence * (idleSeconds > 5.0 ? 0.3 : 1.0) * (1 - diveProgress);
       smoothActive += (desiredActive - smoothActive) * (1 - Math.exp(-dt * 6.5));
 
-      const zoom = 1.0 + explodeGlobal * 0.065 + diveProgress * 0.72;
+      const zoom = 1.0 + explodeProgress * 0.055 + diveProgress * 0.74;
       const camShiftX = rm
         ? 0
-        : (smoothCursorX - 0.5) * 0.55 * smoothActive + Math.sin(elapsed * 0.4) * 0.14;
+        : (smoothCursorX - 0.5) * 0.45 * smoothActive + Math.sin(elapsed * 0.4) * 0.14;
       const camShiftY = rm
         ? 0
-        : (smoothCursorY - 0.5) * 0.32 * smoothActive + explodeGlobal * 0.22;
+        : (smoothCursorY - 0.5) * 0.28 * smoothActive + explodeProgress * 0.22;
 
       gl.useProgram(program);
-      gl.uniform1i(uniforms.uAssembled, 0);
-      gl.uniform1i(uniforms.uExploded, 1);
-      gl.uniform1f(uniforms.uLoaded, loadedCount >= 2 ? 1 : 0);
+      stageUniforms.forEach((loc, idx) => gl.uniform1i(loc, idx));
+      gl.uniform1f(uniforms.uLoaded, loadedCount >= STAGE_PATHS.length ? 1 : 0);
       gl.uniform1f(uniforms.uTime, elapsed);
       gl.uniform2f(uniforms.uResolution, width, height);
       gl.uniform1f(uniforms.uImgAspect, imgAspect);
       gl.uniform2f(uniforms.uCursorScreen, smoothCursorX, smoothCursorY);
       gl.uniform1f(uniforms.uCursorActive, rm ? 0 : smoothActive);
-      gl.uniform1f(uniforms.uCursorBoost, rm ? 0 : cursorVelocity);
-      gl.uniform1f(uniforms.uExplodeGlobal, explodeGlobal);
+      gl.uniform1f(uniforms.uStagePos, stagePos);
       gl.uniform1f(uniforms.uDiveProgress, diveProgress);
       gl.uniform2f(uniforms.uCamShift, camShiftX, camShiftY);
       gl.uniform1f(uniforms.uZoom, zoom);

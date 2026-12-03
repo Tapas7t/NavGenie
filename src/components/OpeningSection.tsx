@@ -38,13 +38,16 @@ export function OpeningSection({
   }, []);
 
   const uiOpacity = Math.max(0, Math.min(1, 1 - (progress - 0.5) / 0.2));
+  const explodeNorm = Math.max(0, Math.min(1, (progress - 0.03) / 0.69));
+  const stageNum = Math.min(5, Math.floor(explodeNorm * 5 + 0.05));
+
   const stageLabel =
-    progress < 0.06
+    progress < 0.04
       ? cursor.active
-        ? 'CURSOR PROXIMITY FRACTURE'
+        ? 'MOONLIGHT SPECULAR HIGHLIGHT'
         : 'ASSEMBLED // SANCTUM'
-      : progress < 0.7
-        ? 'ARCHITECTURAL EXPLOSION'
+      : progress < 0.72
+        ? `STAGE ${stageNum} / 5 // PIECE-BY-PIECE EXPLOSION`
         : 'ENTERING // HERO';
 
   return (
@@ -52,13 +55,13 @@ export function OpeningSection({
       ref={sectionRef}
       id="section-opening"
       aria-label="Opening Animation"
-      className="relative h-[260vh]"
+      className="relative h-[290vh]"
     >
       <div
         className="sticky top-0 flex h-screen w-full flex-col justify-between px-6 py-7 sm:px-14 sm:py-11 pointer-events-none overflow-hidden"
         style={{ opacity: uiOpacity }}
       >
-        {/* Subtle interactive Igloo-style crosshair tracking real pointer */}
+        {/* Subtle interactive reticle tracking pointer moonlight beam */}
         {cursor.active && progress < 0.72 && (
           <div
             className="hidden md:flex fixed left-0 top-0 z-20 items-center pointer-events-none transition-opacity duration-300"
@@ -67,12 +70,9 @@ export function OpeningSection({
               opacity: Math.max(0, 1 - progress / 0.72),
             }}
           >
-            <div className="-translate-x-1/2 -translate-y-1/2 relative h-11 w-11 rounded-full border border-[#b4d7ff]/60 shadow-[0_0_24px_rgba(140,190,255,0.2)]">
-              <span className="absolute left-1/2 top-1/2 h-3.5 w-px -translate-x-1/2 -translate-y-1/2 bg-[#ffaf5a]/90" />
-              <span className="absolute left-1/2 top-1/2 h-px w-3.5 -translate-x-1/2 -translate-y-1/2 bg-[#ffaf5a]/90" />
-            </div>
+            <div className="-translate-x-1/2 -translate-y-1/2 relative h-11 w-11 rounded-full border border-[#c8e0ff]/70 shadow-[0_0_24px_rgba(140,190,255,0.18)]" />
             <span className="ml-2 -translate-y-1/2 font-mono-coord text-[9px] uppercase tracking-[0.22em] text-white/65 whitespace-nowrap">
-              {progress < 0.06 ? 'FRACTURE FIELD' : `${Math.round(progress * 100)}%`}
+              {progress < 0.04 ? 'LIGHT BEAM ACTIVE' : `STAGE ${stageNum} / 5`}
             </span>
           </div>
         )}
@@ -104,7 +104,7 @@ export function OpeningSection({
               NAVGENIE
             </h1>
             <p className="mt-2 font-mono-coord text-[10px] uppercase tracking-[0.22em] text-white/45 hidden sm:block">
-              Move cursor across monument to fracture &nbsp;·&nbsp; Scroll to explode
+              Move cursor to illuminate &nbsp;·&nbsp; Scroll for 6-stage disassembly
             </p>
           </div>
         </div>
@@ -121,7 +121,7 @@ export function OpeningSection({
             className="pointer-events-auto flex items-center gap-3 text-white/80 hover:text-white transition-colors cursor-pointer"
           >
             <span className="hidden sm:inline font-mono-coord text-[10px] uppercase tracking-[0.26em]">
-              Scroll to Explode &amp; Enter
+              Scroll to Disassemble &amp; Enter
             </span>
             <span className="scroll-cue-anim flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-black/35 backdrop-blur-sm">
               <ArrowDown className="h-3.5 w-3.5" />
