@@ -48,9 +48,7 @@ const JOURNEY_STEPS: FolderSheet[] = [
 
 export function JourneyPlanSection({ onActiveChange }: JourneyPlanSectionProps) {
   const sectionRef = useRef<HTMLElement>(null);
-  const stageRef = useRef<HTMLDivElement>(null);
   const [folderOpen, setFolderOpen] = useState(false);
-  const [hasAutoOpened, setHasAutoOpened] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
 
   useEffect(() => {
@@ -74,32 +72,6 @@ export function JourneyPlanSection({ onActiveChange }: JourneyPlanSectionProps) 
 
     return () => st.kill();
   }, [onActiveChange]);
-
-  // Auto-unfold the frosted dossier once shortly after Section 5 enters the viewport
-  useEffect(() => {
-    const el = stageRef.current;
-    if (!el || hasAutoOpened) return;
-
-    let timerId = 0;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries.some((entry) => entry.isIntersecting);
-        if (!visible) return;
-        observer.disconnect();
-        timerId = window.setTimeout(() => {
-          setFolderOpen(true);
-          setHasAutoOpened(true);
-        }, 420);
-      },
-      { threshold: 0.35 }
-    );
-
-    observer.observe(el);
-    return () => {
-      observer.disconnect();
-      window.clearTimeout(timerId);
-    };
-  }, [hasAutoOpened]);
 
   return (
     <section
@@ -145,8 +117,8 @@ export function JourneyPlanSection({ onActiveChange }: JourneyPlanSectionProps) 
         </div>
       </div>
 
-      {/* Interactive Frosted Folder Stage */}
-      <div ref={stageRef} className="relative z-10 w-full">
+      {/* Interactive Frosted Folder Stage (click folder to open, click any card to close) */}
+      <div className="relative z-10 w-full">
         <FrostedFolderLookbook
           title="HOW WE PLAN"
           subtitle="Your Journey · 4 Steps"
@@ -161,14 +133,8 @@ export function JourneyPlanSection({ onActiveChange }: JourneyPlanSectionProps) 
           background="transparent"
           lightSurface
           open={folderOpen}
-          onOpenChange={(next) => {
-            setHasAutoOpened(true);
-            setFolderOpen(next);
-          }}
-          onSheetClick={() => {
-            setHasAutoOpened(true);
-            setFolderOpen(false);
-          }}
+          onOpenChange={setFolderOpen}
+          onSheetClick={() => setFolderOpen(false)}
           height={isMobile ? '780px' : '670px'}
         />
       </div>
