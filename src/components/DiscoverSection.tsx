@@ -424,8 +424,8 @@ export function DiscoverSection({ onLightZoneChange }: DiscoverSectionProps) {
               ))}
             </div>
 
-            {/* White Desert–style Section 4 Horizontal Entrance Panel (Off-White #f4f1ea Theme) */}
-            <div className="relative h-screen w-screen shrink-0 overflow-hidden bg-[#f4f1ea] text-[#0d1118] pointer-events-auto">
+            {/* Section 4 Horizontal Entrance Panel (Seamless #ffffff Transition) */}
+            <div className="relative h-screen w-screen shrink-0 overflow-hidden bg-[#ffffff] text-[#14161a] pointer-events-auto">
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0 z-10 grid grid-cols-5"
@@ -433,23 +433,23 @@ export function DiscoverSection({ onLightZoneChange }: DiscoverSectionProps) {
                 {Array.from({ length: 5 }).map((_, i) => (
                   <div
                     key={i}
-                    className="h-full border-r border-[#0d1118]/[0.07] last:border-r-0"
+                    className="h-full border-r border-[#14161a]/[0.055] last:border-r-0"
                   />
                 ))}
               </div>
 
               <div className="relative h-full w-full flex flex-col justify-between px-10 lg:px-16 pt-28 pb-14">
-                <div className="relative z-20 flex items-center justify-between font-mono-coord text-[10px] uppercase tracking-[0.26em] text-[#0d1118]/55">
-                  <span>04 // SPATIAL ROUTE ARCHIVE</span>
-                  <span>SCROLL DOWN FOR FLIGHT TELEMETRY ↓</span>
+                <div className="relative z-20 flex items-center justify-between font-mono-coord text-[10px] uppercase tracking-[0.26em] text-[#14161a]/55">
+                  <span>04 // FEATURED INDIA TOURS</span>
+                  <span>SCROLL DOWN FOR CURATED CIRCUITS ↓</span>
                 </div>
 
                 <div className="relative z-20 mx-auto grid max-w-6xl w-full items-center gap-10 lg:grid-cols-12">
                   <div className="lg:col-span-6">
-                    <div className="relative aspect-[16/11] overflow-hidden rounded-sm border border-[#0d1118]/12 shadow-[0_28px_70px_rgba(13,17,24,0.14)]">
+                    <div className="relative aspect-[16/11] overflow-hidden rounded-[18px] border border-[#14161a]/10 shadow-[0_28px_70px_rgba(13,17,24,0.14)]">
                       <img
-                        src="/images/ladakh-4k.jpg"
-                        alt="Ladakh mountain terrain"
+                        src="/images/taj-sunrise-4k.jpg"
+                        alt="Taj Mahal Agra sunrise tour"
                         className="h-full w-full object-cover"
                       />
                     </div>
@@ -457,20 +457,20 @@ export function DiscoverSection({ onLightZoneChange }: DiscoverSectionProps) {
 
                   <div className="lg:col-span-6 lg:pl-6 text-left">
                     <div className="font-mono-coord text-[10px] uppercase tracking-[0.28em] text-[#c26d12]">
-                      INDIA TRANSIT CORRIDORS
+                      CURATED INDIA COLLECTIONS
                     </div>
-                    <blockquote className="font-display mt-5 text-3xl lg:text-5xl italic font-normal leading-[1.14] text-[#0d1118]">
-                      “...the highest mountain passes, oldest carved forts, and stillness that stays long after you return.”
+                    <blockquote className="font-s3-display mt-5 text-3xl lg:text-5xl italic font-normal leading-[1.12] text-[#14161a]">
+                      “...dawn at the Taj, sandstone desert ramparts, and Himalayan trails crafted for every traveller.”
                     </blockquote>
-                    <p className="mt-5 font-mono-coord text-[11px] uppercase tracking-[0.24em] text-[#0d1118]/55">
-                      NAVG. SPATIAL ATLAS · NEW DELHI TO EIGHT FRONTIERS
+                    <p className="mt-5 font-mono-coord text-[11px] uppercase tracking-[0.24em] text-[#14161a]/55">
+                      NAVG. INDIA TOURS · SIX FLAGSHIP JOURNEYS BELOW
                     </p>
                   </div>
                 </div>
 
-                <div className="relative z-20 flex items-center justify-between border-t border-[#0d1118]/12 pt-5 font-mono-coord text-[10px] uppercase tracking-[0.22em] text-[#0d1118]/55">
-                  <span>CONTINUE SCROLLING · MERIDIAN TELEMETRY BELOW</span>
-                  <span>28° 33′ N · 77° 06′ E</span>
+                <div className="relative z-20 flex items-center justify-between border-t border-[#14161a]/10 pt-5 font-mono-coord text-[10px] uppercase tracking-[0.22em] text-[#14161a]/55">
+                  <span>CONTINUE SCROLLING · SIGNATURE INDIA TOURS</span>
+                  <span>DELHI · LADAKH · KERALA · VARANASI</span>
                 </div>
               </div>
             </div>
@@ -482,7 +482,7 @@ export function DiscoverSection({ onLightZoneChange }: DiscoverSectionProps) {
       <div
         className="block md:hidden relative pt-28 pb-20 px-5 text-[#0d1118]"
         style={{
-          backgroundImage: `linear-gradient(180deg, rgba(244,241,234,0.2) 0%, rgba(244,241,234,0) 20%, rgba(244,241,234,0) 80%, #f4f1ea 100%), url(/images/himalayan-aerial-bright.jpg)`,
+          backgroundImage: `linear-gradient(180deg, rgba(244,241,234,0.2) 0%, rgba(244,241,234,0) 20%, rgba(244,241,234,0) 80%, #ffffff 100%), url(/images/himalayan-aerial-bright.jpg)`,
           backgroundSize: 'cover',
           backgroundPosition: 'center',
         }}

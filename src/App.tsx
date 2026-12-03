@@ -8,7 +8,8 @@ import { Navbar } from './components/Navbar';
 import { HeroSection } from './components/HeroSection';
 import { ManifestoCloudSection } from './components/ManifestoCloudSection';
 import { DiscoverSection } from './components/DiscoverSection';
-import { FlightRouteSection } from './components/FlightRouteSection';
+import { FeaturedToursSection } from './components/FeaturedToursSection';
+import { ExploreToursPage } from './components/ExploreToursPage';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -21,8 +22,24 @@ export default function App() {
   const [manifestoLight, setManifestoLight] = useState(false);
   const [discoverTailLight, setDiscoverTailLight] = useState(false);
   const [section4InView, setSection4InView] = useState(false);
+  const [showAllTours, setShowAllTours] = useState(
+    () => typeof window !== 'undefined' && window.location.hash === '#tours'
+  );
 
   useEffect(() => {
+    const syncHash = () => {
+      setShowAllTours(window.location.hash === '#tours');
+    };
+    window.addEventListener('hashchange', syncHash);
+    return () => window.removeEventListener('hashchange', syncHash);
+  }, []);
+
+  useEffect(() => {
+    if (showAllTours) {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      return;
+    }
+
     const lenis = new Lenis({
       lerp: 0.062,
       wheelMultiplier: 0.9,
@@ -53,13 +70,31 @@ export default function App() {
       },
     });
 
+    ScrollTrigger.refresh();
+
     return () => {
       st.kill();
       gsap.ticker.remove(onTick);
       lenis.destroy();
       lenisRef.current = null;
     };
-  }, []);
+  }, [showAllTours]);
+
+  const openExploreAll = () => {
+    window.location.hash = '#tours';
+    setShowAllTours(true);
+  };
+
+  const closeExploreAll = () => {
+    if (window.location.hash === '#tours') {
+      window.history.pushState('', document.title, window.location.pathname + window.location.search);
+    }
+    setShowAllTours(false);
+    requestAnimationFrame(() => {
+      const el = document.getElementById('section-routes');
+      if (el) window.scrollTo({ top: el.offsetTop, behavior: 'instant' });
+    });
+  };
 
   const scrollToId = (id: string) => {
     if (id === 'top') {
@@ -95,6 +130,10 @@ export default function App() {
   const navVisible = openingProgress > 0.74;
   const lightNavbar = manifestoLight || discoverTailLight || section4InView;
 
+  if (showAllTours) {
+    return <ExploreToursPage onBackHome={closeExploreAll} />;
+  }
+
   return (
     <div className="relative min-h-screen bg-[#07080c] text-[#f4f1ea]">
       {/* Fixed Shared WebGL2 Stage + Cloud-Flight Curtain */}
@@ -119,15 +158,15 @@ export default function App() {
           onReplayOpening={() => scrollToId('top')}
         />
 
-        {/* SECTION 2 -> 3 INTERLUDE: Billowing White Cloud Surge + White Desert Quote Canvas */}
+        {/* SECTION 2 -> 3 INTERLUDE: Billowing White Cloud Surge + Our Promise Showcase */}
         <ManifestoCloudSection onLightZoneChange={setManifestoLight} />
 
         {/* SECTION 3 -> Horizontal Entry Into SECTION 4 */}
         <DiscoverSection onLightZoneChange={setDiscoverTailLight} />
 
-        {/* SECTION 4: Off-White Spatial Route Canvas & Live Scroll Flight Telemetry */}
-        <FlightRouteSection
-          onNextSection={() => scrollToId('section-companion')}
+        {/* SECTION 4: Featured India Tours Grid + Explore More Tours Entry */}
+        <FeaturedToursSection
+          onExploreAll={openExploreAll}
           onActiveChange={setSection4InView}
         />
 
@@ -144,7 +183,7 @@ export default function App() {
             Meet Your AI Companion
           </h3>
           <p className="mt-3 max-w-lg text-sm text-white/60">
-            Once Section 4&apos;s horizontal-to-vertical off-white flight telemetry feels locked in, we&apos;ll build Section 5 right here.
+            With Section 4&apos;s featured India circuits and Tour catalog locked in, we&apos;ll build Section 5 right here next.
           </p>
         </section>
       </main>

@@ -65,7 +65,7 @@ export function Navbar({ visible, lightTheme = false, onScrollTo }: NavbarProps)
       >
         {[
           { label: 'Discover', id: 'section-discover' },
-          { label: 'Routes', id: 'section-globe' },
+          { label: 'Tours', id: 'section-routes' },
           { label: 'AI Companion', id: 'section-companion' },
           { label: 'Itinerary', id: 'section-companion' },
         ].map((item) => (
