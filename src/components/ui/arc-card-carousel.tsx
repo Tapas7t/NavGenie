@@ -76,13 +76,29 @@ export function wrapIndex(i: number, n: number): number {
 }
 
 export function geometry(w: number, h: number) {
-  const u = Math.min(h, w / 0.47);
-  const cardW = 0.3 * u;
+  const isNarrow = w < 768;
+  if (isNarrow) {
+    const cardW = Math.round(Math.min(w * 0.78, h * 0.44));
+    const cardH = Math.round(cardW / 1.52);
+    const radius = Math.round(0.82 * Math.min(h, w * 1.9));
+    return {
+      cardW,
+      cardH,
+      radius,
+      hubX: w * 0.5 - radius,
+      hubY: 0.42 * h,
+    };
+  }
+
+  const cardW = Math.round(Math.min(0.47 * h, w * 0.34));
+  const cardH = Math.round(cardW / 1.54);
+  const radius = Math.round(0.88 * h);
+  const centerX = Math.max(cardW * 0.56 + 32, w * 0.255);
   return {
     cardW,
-    cardH: cardW / 1.65,
-    radius: 0.71 * u,
-    hubX: 0.284 * u - 0.71 * u,
+    cardH,
+    radius,
+    hubX: centerX - radius,
     hubY: 0.525 * h,
   };
 }
@@ -121,7 +137,7 @@ const CSS =
   'box-shadow:0 2px 4px rgba(20,22,26,.08),0 20px 44px -12px rgba(20,22,26,.34);background:var(--color-border, #e5e7ec)}' +
   '.acc-card>img{display:block;width:100%;height:100%;max-width:none;object-fit:cover;pointer-events:none}' +
   '.acc-card:focus-visible{outline:2px solid var(--color-primary, #f39419);outline-offset:3px}' +
-  '.acc-cap{position:absolute;right:6vw;max-width:520px;transform:translateY(-50%);color:var(--color-foreground, #14161a);pointer-events:none}' +
+  '.acc-cap{position:absolute;right:5vw;max-width:580px;transform:translateY(-50%);color:var(--color-foreground, #14161a);pointer-events:none}' +
   '.acc-eye{display:flex;align-items:center;gap:12px;margin:0 0 14px;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#c26d12}' +
   '.acc-num{font-variant-numeric:tabular-nums;font-weight:600;color:#14161a}' +
   '.acc-title{margin:0;font-family:"Space Grotesk",system-ui,sans-serif;font-size:clamp(30px,4.2vw,58px);line-height:1.02;letter-spacing:-.035em;font-weight:600;color:#14161a}' +

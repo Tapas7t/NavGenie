@@ -130,8 +130,8 @@ export function FeaturedToursSection({
         items={carouselItems}
         height="100svh"
         scrollPerCard={0.55}
-        step={14}
-        radius={16}
+        step={18}
+        radius={18}
         loop={false}
         ariaLabel="Featured India Tours Arc Wheel"
         onItemClick={(_item, idx) => {
