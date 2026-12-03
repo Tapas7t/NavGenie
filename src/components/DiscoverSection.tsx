@@ -51,6 +51,7 @@ export function DiscoverSection({ onLightZoneChange }: DiscoverSectionProps) {
   const trackWrapRef = useRef<HTMLDivElement>(null);
   const cardRefs = useRef<(HTMLElement | null)[]>([]);
   const cardLabelRefs = useRef<(HTMLHeadingElement | null)[]>([]);
+  const mobileVideoBannerRef = useRef<HTMLDivElement>(null);
 
   const targetProgRef = useRef(0);
   const lightZoneRef = useRef(false);
@@ -98,11 +99,13 @@ export function DiscoverSection({ onLightZoneChange }: DiscoverSectionProps) {
         ? target
         : smoothP + (target - smoothP) * (1 - Math.exp(-dt * 11));
 
-      // Notify Navbar cleanly when light curtain/stage covers the top bar (desktop Beat 2+ or mobile bright stage)
+      // Notify Navbar cleanly when light curtain/stage covers the top bar,
+      // then switch back to dark-sky white ink once the fullscreen 4K video panel enters.
       const isMobile = window.innerWidth < 768;
+      const mobileBannerTop = mobileVideoBannerRef.current?.getBoundingClientRect().top ?? 9999;
       const isLight = isMobile
-        ? el.getBoundingClientRect().top <= 80 && el.getBoundingClientRect().bottom >= 80
-        : smoothP >= 0.24;
+        ? el.getBoundingClientRect().top <= 80 && mobileBannerTop > 80
+        : smoothP >= 0.24 && smoothP < 0.89;
       if (isLight !== lightZoneRef.current) {
         lightZoneRef.current = isLight;
         onLightZoneChange?.(isLight);
@@ -424,53 +427,76 @@ export function DiscoverSection({ onLightZoneChange }: DiscoverSectionProps) {
               ))}
             </div>
 
-            {/* Section 4 Horizontal Entrance Panel (Seamless #ffffff Transition) */}
-            <div className="relative h-screen w-screen shrink-0 overflow-hidden bg-[#ffffff] text-[#14161a] pointer-events-auto">
+            {/* Section 4 Full-Screen 4K Aerial Cinema Panel + Main Heading */}
+            <div className="relative h-screen w-screen shrink-0 overflow-hidden bg-[#07080c] text-white pointer-events-auto">
+              <video
+                src="/videos/india-aerial-4k.mp4"
+                poster="/images/taj-sunrise-4k.jpg"
+                autoPlay
+                loop
+                muted
+                playsInline
+                preload="metadata"
+                className="absolute inset-0 h-full w-full object-cover"
+              />
+
+              {/* Balanced Atmospheric Vignette: Keeps 4K landmarks bright while anchoring crisp typography */}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 z-10 grid grid-cols-5"
-              >
-                {Array.from({ length: 5 }).map((_, i) => (
-                  <div
-                    key={i}
-                    className="h-full border-r border-[#14161a]/[0.055] last:border-r-0"
-                  />
-                ))}
-              </div>
+                className="pointer-events-none absolute inset-0"
+                style={{
+                  background:
+                    'linear-gradient(180deg, rgba(7,8,12,0.52) 0%, rgba(7,8,12,0.12) 22%, rgba(7,8,12,0.18) 56%, rgba(7,8,12,0.72) 100%)',
+                }}
+              />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0"
+                style={{
+                  background:
+                    'radial-gradient(ellipse 62% 46% at 50% 50%, rgba(7,8,12,0.44) 0%, rgba(7,8,12,0.12) 55%, rgba(7,8,12,0) 100%)',
+                }}
+              />
 
-              <div className="relative h-full w-full flex flex-col justify-between px-10 lg:px-16 pt-28 pb-14">
-                <div className="relative z-20 flex items-center justify-between font-mono-coord text-[10px] uppercase tracking-[0.26em] text-[#14161a]/55">
+              <div className="relative z-20 flex h-full w-full flex-col justify-between px-10 lg:px-16 pt-28 pb-12">
+                <div className="flex items-center justify-between font-mono-coord text-[10px] uppercase tracking-[0.26em] text-white/75">
                   <span>04 // FEATURED INDIA TOURS</span>
                   <span>SCROLL DOWN FOR CURATED CIRCUITS ↓</span>
                 </div>
 
-                <div className="relative z-20 mx-auto grid max-w-6xl w-full items-center gap-10 lg:grid-cols-12">
-                  <div className="lg:col-span-6">
-                    <div className="relative aspect-[16/11] overflow-hidden rounded-[18px] border border-[#14161a]/10 shadow-[0_28px_70px_rgba(13,17,24,0.14)]">
-                      <img
-                        src="/images/taj-sunrise-4k.jpg"
-                        alt="Taj Mahal Agra sunrise tour"
-                        className="h-full w-full object-cover"
-                      />
-                    </div>
+                {/* Centered Main Heading A: "India, Unfolded" */}
+                <div className="mx-auto flex max-w-4xl flex-col items-center text-center">
+                  <div className="inline-flex items-center gap-2.5 rounded-full border border-white/25 bg-black/35 backdrop-blur-md px-5 py-2 mb-6">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#f39419]" />
+                    <span className="font-mono-coord text-[11px] uppercase tracking-[0.26em] text-[#f4f1ea]">
+                      4K AERIAL INDIA COLLECTIONS
+                    </span>
                   </div>
 
-                  <div className="lg:col-span-6 lg:pl-6 text-left">
-                    <div className="font-mono-coord text-[10px] uppercase tracking-[0.28em] text-[#c26d12]">
-                      CURATED INDIA COLLECTIONS
-                    </div>
-                    <blockquote className="font-s3-display mt-5 text-3xl lg:text-5xl italic font-normal leading-[1.12] text-[#14161a]">
-                      “...dawn at the Taj, sandstone desert ramparts, and Himalayan trails crafted for every traveller.”
-                    </blockquote>
-                    <p className="mt-5 font-mono-coord text-[11px] uppercase tracking-[0.24em] text-[#14161a]/55">
-                      NAVG. INDIA TOURS · SIX FLAGSHIP JOURNEYS BELOW
-                    </p>
-                  </div>
+                  <h2
+                    className="font-s3-sans font-semibold tracking-[-0.03em] leading-[0.98] text-white"
+                    style={{
+                      fontSize: 'clamp(60px, 8vw, 126px)',
+                      textShadow: '0 10px 44px rgba(0, 0, 0, 0.45)',
+                    }}
+                  >
+                    India,{' '}
+                    <span className="font-s3-display italic font-normal text-[#f4d7c4]">
+                      Unfolded
+                    </span>
+                  </h2>
+
+                  <p
+                    className="font-s3-sans mt-6 max-w-xl text-base sm:text-[18px] leading-relaxed text-white/95"
+                    style={{ textShadow: '0 2px 18px rgba(0, 0, 0, 0.55)' }}
+                  >
+                    From sunrise marble courtyards to high Himalayan passes — six flagship journeys crafted around depth.
+                  </p>
                 </div>
 
-                <div className="relative z-20 flex items-center justify-between border-t border-[#14161a]/10 pt-5 font-mono-coord text-[10px] uppercase tracking-[0.22em] text-[#14161a]/55">
-                  <span>CONTINUE SCROLLING · SIGNATURE INDIA TOURS</span>
-                  <span>DELHI · LADAKH · KERALA · VARANASI</span>
+                <div className="flex items-center justify-between border-t border-white/15 pt-5 font-mono-coord text-[10px] uppercase tracking-[0.22em] text-white/75">
+                  <span>AGRA · AMBER FORT · VARANASI · LADAKH · KERALA</span>
+                  <span>CONTINUE SCROLLING · 06 CURATED TOURS BELOW ↓</span>
                 </div>
               </div>
             </div>
@@ -480,7 +506,7 @@ export function DiscoverSection({ onLightZoneChange }: DiscoverSectionProps) {
 
       {/* ─── MOBILE CLEAN BRIGHT OVAL PORTALS (< 768px) ─── */}
       <div
-        className="block md:hidden relative pt-28 pb-20 px-5 text-[#0d1118]"
+        className="block md:hidden relative pt-28 pb-0 px-5 text-[#0d1118]"
         style={{
           backgroundImage: `linear-gradient(180deg, rgba(244,241,234,0.2) 0%, rgba(244,241,234,0) 20%, rgba(244,241,234,0) 80%, #ffffff 100%), url(/images/himalayan-aerial-bright.jpg)`,
           backgroundSize: 'cover',
@@ -523,6 +549,51 @@ export function DiscoverSection({ onLightZoneChange }: DiscoverSectionProps) {
               </h3>
             </article>
           ))}
+        </div>
+
+        {/* Mobile Fullscreen-Feel 4K Aerial Cinema Banner + Main Heading */}
+        <div
+          ref={mobileVideoBannerRef}
+          className="relative -mx-5 mt-14 h-[68vh] min-h-[480px] overflow-hidden bg-[#07080c] text-white flex flex-col justify-between px-6 pt-20 pb-10"
+        >
+          <video
+            src="/videos/india-aerial-4k.mp4"
+            poster="/images/taj-sunrise-4k.jpg"
+            autoPlay
+            loop
+            muted
+            playsInline
+            preload="metadata"
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background:
+                'linear-gradient(180deg, rgba(7,8,12,0.48) 0%, rgba(7,8,12,0.22) 45%, rgba(7,8,12,0.72) 100%)',
+            }}
+          />
+          <div className="relative z-10 font-mono-coord text-[10px] uppercase tracking-[0.24em] text-white/75">
+            04 // FEATURED INDIA TOURS
+          </div>
+          <div className="relative z-10 text-center my-auto">
+            <h2
+              className="font-s3-sans text-5xl font-semibold tracking-[-0.03em] leading-[1.02] text-white"
+              style={{ textShadow: '0 8px 30px rgba(0, 0, 0, 0.5)' }}
+            >
+              India,{' '}
+              <span className="font-s3-display italic font-normal text-[#f4d7c4]">
+                Unfolded
+              </span>
+            </h2>
+            <p className="font-s3-sans mt-4 text-sm leading-relaxed text-white/90 max-w-xs mx-auto">
+              From sunrise marble courtyards to high Himalayan passes — six flagship journeys below.
+            </p>
+          </div>
+          <div className="relative z-10 text-center font-mono-coord text-[10px] uppercase tracking-[0.22em] text-white/75">
+            SCROLL DOWN FOR CURATED TOURS ↓
+          </div>
         </div>
       </div>
 
