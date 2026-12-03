@@ -23,6 +23,7 @@ export default function App() {
   const [manifestoLight, setManifestoLight] = useState(false);
   const [discoverTailLight, setDiscoverTailLight] = useState(false);
   const [section4InView, setSection4InView] = useState(false);
+  const [section5InView, setSection5InView] = useState(false);
   const [showAllTours, setShowAllTours] = useState(
     () => typeof window !== 'undefined' && window.location.hash === '#tours'
   );
@@ -129,7 +130,7 @@ export default function App() {
 
   const heroReveal = Math.max(0, Math.min(1, (openingProgress - 0.72) / 0.26));
   const navVisible = openingProgress > 0.74;
-  const lightNavbar = manifestoLight || discoverTailLight || section4InView;
+  const lightNavbar = manifestoLight || discoverTailLight || section4InView || section5InView;
 
   if (showAllTours) {
     return <ExploreToursPage onBackHome={closeExploreAll} />;
@@ -172,7 +173,7 @@ export default function App() {
         />
 
         {/* SECTION 5: How We Plan Your Journey (Frosted Dossier Interactive Lookbook) */}
-        <JourneyPlanSection />
+        <JourneyPlanSection onActiveChange={setSection5InView} />
 
         {/* SECTION 6 Placeholder (Meet Your AI Companion) */}
         <section

@@ -37,6 +37,8 @@ export type FrostedFolderLookbookProps = {
   paper?: string;
   /** Stage desk colour. */
   background?: string;
+  /** Adapt desk shadows and hint ink for bright off-white surfaces. */
+  lightSurface?: boolean;
   /** Controlled open state (optional). */
   open?: boolean;
   defaultOpen?: boolean;
@@ -322,6 +324,15 @@ const CSS =
   ".ffl-hint:hover{color:#fff9f0}" +
   ".ffl-hint:focus-visible{outline:1px solid color-mix(in srgb,var(--ffl-tint) 80%,#fff);outline-offset:2px}" +
   ".ffl-hint i{display:block;width:6px;height:6px;border-radius:50%;background:var(--ffl-tint);box-shadow:0 0 12px var(--ffl-tint)}" +
+  ".ffl-root.ffl-light{color:#14161a}" +
+  ".ffl-light .ffl-back{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ffl-tint) 48%,transparent),0 34px 72px -24px rgba(20,22,26,.38)}" +
+  ".ffl-light .ffl-paper{box-shadow:0 0 0 1px rgba(20,22,26,.12),0 8px 18px -10px rgba(20,22,26,.22)}" +
+  ".ffl-light .ffl-in{box-shadow:0 0 0 1px rgba(20,22,26,.10),0 18px 36px -14px rgba(20,22,26,.24)}" +
+  ".ffl-light.ffl-open .ffl-sheet:hover .ffl-in{transform:translateY(-9px);box-shadow:0 0 0 1px color-mix(in srgb,var(--ffl-tint) 55%,rgba(20,22,26,.16)),0 28px 48px -14px rgba(20,22,26,.34)}" +
+  ".ffl-light .ffl-bclip{filter:drop-shadow(0 8px 10px rgba(20,22,26,.26))}" +
+  ".ffl-light .ffl-pclip{filter:drop-shadow(0 2px 3px rgba(20,22,26,.28))}" +
+  ".ffl-light .ffl-hint{color:rgba(20,22,26,.7)}" +
+  ".ffl-light .ffl-hint:hover{color:#14161a}" +
   "@media (prefers-reduced-motion:reduce){.ffl-in,.ffl-hint{transition:none}.ffl-open .ffl-sheet:hover .ffl-in{transform:none}}";
 
 const STYLE = CSS.replace('NOISE_URL', NOISE);
@@ -338,6 +349,7 @@ export function FrostedFolderLookbook({
   tint = '#62c8d4',
   paper = '#f3f7f9',
   background = '#090a08',
+  lightSurface = false,
   open: controlledOpen,
   defaultOpen = false,
   onOpenChange,
@@ -589,7 +601,12 @@ export function FrostedFolderLookbook({
   return (
     <div
       ref={rootRef}
-      className={'ffl-root' + (open ? ' ffl-open' : '') + (className ? ' ' + className : '')}
+      className={
+        'ffl-root' +
+        (open ? ' ffl-open' : '') +
+        (lightSurface ? ' ffl-light' : '') +
+        (className ? ' ' + className : '')
+      }
       style={{ ...vars, height, minHeight: height }}
       onPointerMove={onPointerMove}
       onPointerLeave={onPointerLeave}
