@@ -6,6 +6,10 @@ import { FLAGSHIP_DESTINATIONS, IndiaDestination } from '../data/destinations';
 
 gsap.registerPlugin(ScrollTrigger);
 
+interface DiscoverSectionProps {
+  onEnterSection4?: (active: boolean) => void;
+}
+
 const CURTAIN_COLS = [
   { delay: 0.08, span: 0.14 },
   { delay: 0.14, span: 0.14 },
@@ -31,19 +35,19 @@ function toTitleCase(str: string): string {
     .join(' ');
 }
 
-export function DiscoverSection() {
+export function DiscoverSection({ onEnterSection4 }: DiscoverSectionProps) {
   const sectionRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
 
   const [progress, setProgress] = useState(0);
   const [selected, setSelected] = useState<IndiaDestination | null>(null);
-  const [dims, setDims] = useState({ stageW: 1440, trackW: 3200 });
+  const [dims, setDims] = useState({ stageW: 1440, trackW: 5200 });
 
   useLayoutEffect(() => {
     const measure = () => {
       const stageW = stageRef.current?.clientWidth || window.innerWidth || 1440;
-      const trackW = trackRef.current?.scrollWidth || stageW * 2.4;
+      const trackW = trackRef.current?.scrollWidth || stageW * 3.6;
       setDims({ stageW, trackW });
     };
     measure();
@@ -69,6 +73,11 @@ export function DiscoverSection() {
   }, []);
 
   useEffect(() => {
+    // Once the trailing off-white Section 4 opener sweeps past left-center (p >= 0.89), switch Navbar to light ink
+    onEnterSection4?.(progress >= 0.89);
+  }, [progress, onEnterSection4]);
+
+  useEffect(() => {
     if (!selected) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setSelected(null);
@@ -78,21 +87,24 @@ export function DiscoverSection() {
   }, [selected]);
 
   // Phase curves:
-  // 0.00 -> 0.14: Opener centered display ("Discover Adventures / That Fit You")
-  // 0.08 -> 0.31: 5 staggered vertical textured curtains wipe upward revealing aerial slate stage
-  // 0.20 -> 0.94: Oval expedition portals glide smoothly from right -> left
-  const curtainDone = progress >= 0.31;
-  const openerOpacity = 1 - smoothstep(0.14, 0.27, progress);
-  const openerScale = 1 + smoothstep(0.0, 0.25, progress) * 0.05;
+  // 0.00 -> 0.12: Opener centered display ("Discover Adventures / That Fit You")
+  // 0.08 -> 0.28: 5 staggered vertical textured curtains wipe upward revealing aerial slate stage
+  // 0.18 -> 1.00: 8 oval portals glide right->left, followed seamlessly by the 100vw Section 4 Off-White Page landing at x = 0!
+  const curtainDone = progress >= 0.28;
+  const openerOpacity = 1 - smoothstep(0.12, 0.25, progress);
+  const openerScale = 1 + smoothstep(0.0, 0.24, progress) * 0.05;
 
-  const trackT = smoothstep(0.2, 0.94, progress);
+  const trackT = smoothstep(0.18, 0.995, progress);
   const startX = dims.stageW * 0.72;
-  const endX = -(dims.trackW - dims.stageW * 0.62);
+  // Trailing 100vw panel finishes flush at x = 0 when progress reaches 1.0
+  const endX = -(dims.trackW - dims.stageW);
   const trackX = startX + (endX - startX) * trackT;
-  const cardsVisible = progress > 0.18;
+  const cardsVisible = progress > 0.16;
 
-  // Approximate horizontal slot pitch so center oval scales prominently like the reference
-  const cardPitch = dims.trackW / FLAGSHIP_DESTINATIONS.length;
+  // Fade heading gracefully out as Section 4 panel takes over
+  const headerFade = 1 - smoothstep(0.84, 0.94, progress);
+
+  const cardPitch = 345;
   const viewportCenter = dims.stageW * 0.5;
 
   return (
@@ -100,9 +112,9 @@ export function DiscoverSection() {
       ref={sectionRef}
       id="section-discover"
       aria-label="Discover Adventures That Fit You"
-      className="relative z-30 bg-[#07080c] md:h-[480vh]"
+      className="relative z-30 bg-[#07080c] md:h-[560vh]"
     >
-      {/* ─── DESKTOP PINNED 3-BEAT STAGE ─── */}
+      {/* ─── DESKTOP PINNED STAGE (Cards + Horizontal Section 4 Entry Panel) ─── */}
       <div
         ref={stageRef}
         className="hidden md:block sticky top-0 h-screen w-full overflow-hidden bg-[#07080c]"
@@ -219,16 +231,12 @@ export function DiscoverSection() {
           </div>
         )}
 
-        {/* Beat 3: Persistent Centered Heading + Right-to-Left Oval Portals */}
-        <div
-          className="relative z-30 flex h-full w-full flex-col justify-center pointer-events-none pt-12"
-          style={{
-            opacity: cardsVisible ? 1 : 0,
-            transition: 'opacity 300ms ease',
-          }}
-        >
-          {/* Centered Gallery Heading right above the Oval Portals */}
-          <div className="mx-auto mb-7 sm:mb-9 text-center px-6">
+        {/* Centered Gallery Title above Oval Portals */}
+        {cardsVisible && headerFade > 0.01 && (
+          <div
+            className="pointer-events-none absolute inset-x-0 top-[10.5vh] z-25 mx-auto text-center px-6"
+            style={{ opacity: headerFade }}
+          >
             <h2
               className="font-medium tracking-[-0.03em] leading-[1.04] text-white"
               style={{ fontSize: 'clamp(30px, 3.4vw, 50px)' }}
@@ -240,75 +248,138 @@ export function DiscoverSection() {
               <span className="block">That Fit You</span>
             </h2>
           </div>
+        )}
 
-          {/* Right-to-Left Oval Portal Ribbon */}
+        {/* Beat 3: Horizontal Track = 8 Oval Portals + Glued Fullscreen Section 4 Off-White Page */}
+        <div
+          className="relative z-30 flex h-full w-full items-center pointer-events-none"
+          style={{
+            opacity: cardsVisible ? 1 : 0,
+            transition: 'opacity 300ms ease',
+          }}
+        >
           <div
             ref={trackRef}
-            className="flex items-center gap-10 lg:gap-14 pl-8 pr-24 will-change-transform"
+            className="flex h-full items-center pl-8 will-change-transform"
             style={{
               transform: `translate3d(${trackX.toFixed(1)}px, 0, 0)`,
             }}
           >
-            {FLAGSHIP_DESTINATIONS.map((dest, idx) => {
-              const approxCenterX = trackX + (idx + 0.5) * cardPitch;
-              const distNorm = Math.min(1, Math.abs(approxCenterX - viewportCenter) / (dims.stageW * 0.42));
-              const scale = 1.1 - distNorm * 0.18; // center highlighted oval larger (~1.10), flanks (~0.92)
-              const isCentered = distNorm < 0.35;
+            {/* 8 Flagship Oval Portals */}
+            <div className="flex items-center gap-10 lg:gap-14 pr-20 pt-20">
+              {FLAGSHIP_DESTINATIONS.map((dest, idx) => {
+                const approxCenterX = trackX + (idx + 0.5) * cardPitch;
+                const distNorm = Math.min(
+                  1,
+                  Math.abs(approxCenterX - viewportCenter) / (dims.stageW * 0.42)
+                );
+                const scale = 1.1 - distNorm * 0.18;
+                const isCentered = distNorm < 0.35;
 
-              return (
-                <article
-                  key={dest.id}
-                  onClick={() => setSelected(dest)}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      setSelected(dest);
-                    }
-                  }}
-                  aria-label={`Explore ${dest.name}`}
-                  style={{
-                    transform: `scale(${scale.toFixed(3)})`,
-                  }}
-                  className="group pointer-events-auto flex w-[250px] lg:w-[295px] shrink-0 cursor-pointer flex-col items-center transition-transform duration-300 ease-out"
-                >
-                  {/* Clean Vertical Oval Portal Image — blur + circular arrow icon on hover */}
-                  <div className="relative aspect-[3/3.75] w-full overflow-hidden rounded-[999px] border border-white/15 bg-[#0a0d13] shadow-[0_28px_75px_rgba(0,0,0,0.75)]">
-                    <img
-                      src={dest.image}
-                      alt={`${toTitleCase(dest.name)} — ${dest.region}`}
-                      loading="eager"
-                      className="h-full w-full object-cover transition-all duration-500 ease-out group-hover:scale-[1.07] group-hover:blur-[4px] group-hover:brightness-75"
-                    />
+                return (
+                  <article
+                    key={dest.id}
+                    onClick={() => setSelected(dest)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setSelected(dest);
+                      }
+                    }}
+                    aria-label={`Explore ${dest.name}`}
+                    style={{
+                      transform: `scale(${scale.toFixed(3)})`,
+                    }}
+                    className="group pointer-events-auto flex w-[250px] lg:w-[295px] shrink-0 cursor-pointer flex-col items-center transition-transform duration-300 ease-out"
+                  >
+                    <div className="relative aspect-[3/3.75] w-full overflow-hidden rounded-[999px] border border-white/15 bg-[#0a0d13] shadow-[0_28px_75px_rgba(0,0,0,0.75)]">
+                      <img
+                        src={dest.image}
+                        alt={`${toTitleCase(dest.name)} — ${dest.region}`}
+                        loading="eager"
+                        className="h-full w-full object-cover transition-all duration-500 ease-out group-hover:scale-[1.07] group-hover:blur-[4px] group-hover:brightness-75"
+                      />
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 rounded-[999px] ring-1 ring-inset ring-white/15"
+                      />
+                      <div className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-0 scale-75 transition-all duration-300 ease-out group-hover:opacity-100 group-hover:scale-100">
+                        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#f4f1ea] text-[#07080c] shadow-[0_10px_30px_rgba(0,0,0,0.45)]">
+                          <ArrowUpRight className="h-5 w-5" />
+                        </span>
+                      </div>
+                    </div>
 
-                    {/* Subtle rim highlight */}
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 rounded-[999px] ring-1 ring-inset ring-white/15"
-                    />
+                    <h3
+                      className={`mt-5 text-center tracking-[-0.01em] transition-colors duration-300 ${
+                        isCentered
+                          ? 'text-xl lg:text-[22px] font-semibold text-white'
+                          : 'text-base lg:text-lg font-normal text-white/65 group-hover:text-white'
+                      }`}
+                    >
+                      {toTitleCase(dest.name)}
+                    </h3>
+                  </article>
+                );
+              })}
+            </div>
 
-                    {/* Center circular arrow pill revealed cleanly on hover */}
-                    <div className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-0 scale-75 transition-all duration-300 ease-out group-hover:opacity-100 group-hover:scale-100">
-                      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#f4f1ea] text-[#07080c] shadow-[0_10px_30px_rgba(0,0,0,0.45)]">
-                        <ArrowUpRight className="h-5 w-5" />
-                      </span>
+            {/* White Desert–style Section 4 Horizontal Entrance Panel (Off-White #f4f1ea Theme!) */}
+            <div className="relative h-screen w-screen shrink-0 overflow-hidden bg-[#f4f1ea] text-[#0d1118] pointer-events-auto">
+              {/* Architectural 5-Column Vertical Hairline Grid */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 z-10 grid grid-cols-5"
+              >
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <div
+                    key={i}
+                    className="h-full border-r border-[#0d1118]/[0.07] last:border-r-0"
+                  />
+                ))}
+              </div>
+
+              {/* Sunlit High-Altitude Ridge Vista Band */}
+              <div className="relative h-full w-full flex flex-col justify-between px-10 lg:px-16 pt-28 pb-14">
+                <div className="relative z-20 flex items-center justify-between font-mono-coord text-[10px] uppercase tracking-[0.26em] text-[#0d1118]/55">
+                  <span>04 // SPATIAL ROUTE ARCHIVE</span>
+                  <span>SCROLL DOWN FOR FLIGHT TELEMETRY ↓</span>
+                </div>
+
+                {/* Centered Framed Photographic Editorial Quote (matches White Desert frame transition) */}
+                <div className="relative z-20 mx-auto grid max-w-6xl w-full items-center gap-10 lg:grid-cols-12">
+                  <div className="lg:col-span-6">
+                    <div className="relative aspect-[16/11] overflow-hidden rounded-sm border border-[#0d1118]/12 shadow-[0_28px_70px_rgba(13,17,24,0.14)]">
+                      <img
+                        src="/images/ladakh-4k.jpg"
+                        alt="Ladakh mountain terrain"
+                        className="h-full w-full object-cover"
+                      />
                     </div>
                   </div>
 
-                  {/* Place Name Centered Directly Underneath Each Oval */}
-                  <h3
-                    className={`mt-5 text-center tracking-[-0.01em] transition-colors duration-300 ${
-                      isCentered
-                        ? 'text-xl lg:text-[22px] font-semibold text-white'
-                        : 'text-base lg:text-lg font-normal text-white/65 group-hover:text-white'
-                    }`}
-                  >
-                    {toTitleCase(dest.name)}
-                  </h3>
-                </article>
-              );
-            })}
+                  <div className="lg:col-span-6 lg:pl-6 text-left">
+                    <div className="font-mono-coord text-[10px] uppercase tracking-[0.28em] text-[#c26d12]">
+                      INDIA TRANSIT CORRIDORS
+                    </div>
+                    <blockquote className="font-display mt-5 text-3xl lg:text-5xl italic font-normal leading-[1.14] text-[#0d1118]">
+                      “...the highest mountain passes, oldest carved forts, and stillness that stays long after you return.”
+                    </blockquote>
+                    <p className="mt-5 font-mono-coord text-[11px] uppercase tracking-[0.24em] text-[#0d1118]/55">
+                      NAVG. SPATIAL ATLAS · NEW DELHI TO EIGHT FRONTIERS
+                    </p>
+                  </div>
+                </div>
+
+                {/* Subtle Bottom Fold Marker leading directly into Vertical Flight Map */}
+                <div className="relative z-20 flex items-center justify-between border-t border-[#0d1118]/12 pt-5 font-mono-coord text-[10px] uppercase tracking-[0.22em] text-[#0d1118]/55">
+                  <span>CONTINUE SCROLLING · MERIDIAN TELEMETRY BELOW</span>
+                  <span>28° 33′ N · 77° 06′ E</span>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -317,7 +388,7 @@ export function DiscoverSection() {
       <div
         className="block md:hidden relative py-20 px-5"
         style={{
-          backgroundImage: `linear-gradient(180deg, #07080c 0%, rgba(7,8,12,0.55) 14%, rgba(7,8,12,0.55) 86%, #07080c 100%), url(/images/himalayan-aerial-slate.jpg)`,
+          backgroundImage: `linear-gradient(180deg, #07080c 0%, rgba(7,8,12,0.55) 14%, rgba(7,8,12,0.55) 86%, #f4f1ea 100%), url(/images/himalayan-aerial-slate.jpg)`,
           backgroundSize: 'cover',
           backgroundPosition: 'center',
         }}

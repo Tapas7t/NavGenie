@@ -7,6 +7,7 @@ import { OpeningSection } from './components/OpeningSection';
 import { Navbar } from './components/Navbar';
 import { HeroSection } from './components/HeroSection';
 import { DiscoverSection } from './components/DiscoverSection';
+import { FlightRouteSection } from './components/FlightRouteSection';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -14,7 +15,10 @@ export default function App() {
   const openingSectionRef = useRef<HTMLElement | null>(null);
   const openingProgressRef = useRef(0);
   const lenisRef = useRef<Lenis | null>(null);
+
   const [openingProgress, setOpeningProgress] = useState(0);
+  const [discoverTailLight, setDiscoverTailLight] = useState(false);
+  const [section4InView, setSection4InView] = useState(false);
 
   useEffect(() => {
     const lenis = new Lenis({
@@ -77,14 +81,15 @@ export default function App() {
 
   const heroReveal = Math.max(0, Math.min(1, (openingProgress - 0.72) / 0.26));
   const navVisible = openingProgress > 0.74;
+  const lightNavbar = discoverTailLight || section4InView;
 
   return (
     <div className="relative min-h-screen bg-[#07080c] text-[#f4f1ea]">
       {/* Fixed Shared WebGL2 Stage + Cloud-Flight Curtain */}
       <WorldCanvas3D openingProgressRef={openingProgressRef} />
 
-      {/* Minimal Navbar (revealed smoothly as volumetric clouds part into Hero) */}
-      <Navbar visible={navVisible} onScrollTo={scrollToId} />
+      {/* Minimal Navbar (adapts smoothly to dark sections & Section 4 off-white theme) */}
+      <Navbar visible={navVisible} lightTheme={lightNavbar} onScrollTo={scrollToId} />
 
       {/* Vertical Scrollable Sections */}
       <main className="relative">
@@ -95,30 +100,36 @@ export default function App() {
           onSkipToHero={() => scrollToId('section-hero')}
         />
 
-        {/* SECTION 2: Hero (Pinned underneath parting clouds so zero black gap occurs) */}
+        {/* SECTION 2: Hero (Sunlit Ridge EXPLORE INDIA behind parting clouds) */}
         <HeroSection
           revealProgress={heroReveal}
           onDiscoverClick={() => scrollToId('section-discover')}
           onReplayOpening={() => scrollToId('top')}
         />
 
-        {/* SECTION 3: Discover Adventures That Fit You (curtain wipe + right-to-left oval cards) */}
-        <DiscoverSection />
+        {/* SECTION 3 -> Horizontal Entry Into SECTION 4 */}
+        <DiscoverSection onEnterSection4={setDiscoverTailLight} />
 
-        {/* SECTION 4 Landing Placeholder (Interactive 3D India Globe) */}
+        {/* SECTION 4: Off-White Spatial Route Canvas & Live Scroll Flight Telemetry */}
+        <FlightRouteSection
+          onNextSection={() => scrollToId('section-companion')}
+          onActiveChange={setSection4InView}
+        />
+
+        {/* SECTION 5 Placeholder (Meet Your AI Companion) */}
         <section
-          id="section-globe"
-          aria-label="Interactive Globe Placeholder"
+          id="section-companion"
+          aria-label="Meet Your AI Companion Placeholder"
           className="relative z-30 flex min-h-[70vh] flex-col items-center justify-center border-t border-white/10 bg-[#07080c] px-6 text-center"
         >
           <span className="font-mono-coord rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-[11px] uppercase tracking-[0.22em] text-[#f39419]">
-            Section 04 · Next Up
+            Section 05 · Next Up
           </span>
           <h3 className="font-display mt-5 text-3xl sm:text-5xl text-white">
-            Interactive 3D Globe — Global &amp; India Flight Paths
+            Meet Your AI Companion
           </h3>
           <p className="mt-3 max-w-lg text-sm text-white/60">
-            Once Section 3 feels just right, we&apos;ll design Section 4&apos;s interactive 3D spatial globe and route telemetry right below.
+            Once Section 4&apos;s horizontal-to-vertical off-white flight telemetry feels locked in, we&apos;ll build Section 5 right here.
           </p>
         </section>
       </main>
