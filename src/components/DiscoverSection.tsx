@@ -265,12 +265,12 @@ export function DiscoverSection({ onLightZoneChange }: DiscoverSectionProps) {
             alt=""
             className="absolute inset-0 h-full w-full object-cover"
           />
-          {/* Soft top handoff fade from Hero edge only + gentle bright readability glow behind center text */}
+          {/* Soft pure-white morning mist horizon blend from Manifesto page into Spiti sky */}
           <div
             className="absolute inset-0"
             style={{
               background:
-                'linear-gradient(180deg, rgba(7,8,12,0.55) 0%, rgba(7,8,12,0.08) 16%, rgba(255,255,255,0) 42%, rgba(244,241,234,0.16) 100%)',
+                'linear-gradient(180deg, #ffffff 0%, rgba(255,255,255,0.82) 10%, rgba(255,255,255,0.0) 32%, rgba(244,241,234,0.16) 100%)',
             }}
           />
           <div
