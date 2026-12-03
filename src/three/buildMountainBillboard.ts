@@ -7,45 +7,72 @@ export interface MountainBillboardRig {
   dispose: () => void;
 }
 
-function createFrostedStoneMaps(): { map: THREE.CanvasTexture; bumpMap: THREE.CanvasTexture } {
-  const size = 512;
+function createAshlarLimestoneMaps(): {
+  map: THREE.CanvasTexture;
+  bumpMap: THREE.CanvasTexture;
+} {
+  const size = 1024;
   const c = document.createElement('canvas');
   c.width = size;
   c.height = size;
   const ctx = c.getContext('2d')!;
 
-  ctx.fillStyle = '#e7dfd3';
+  // Weathered Himalayan limestone / Makrana stone gradient (brighter top -> weathered base)
+  const grad = ctx.createLinearGradient(0, 0, 0, size);
+  grad.addColorStop(0, '#dad2c3');
+  grad.addColorStop(0.65, '#c4bba9');
+  grad.addColorStop(1, '#98907f');
+  ctx.fillStyle = grad;
   ctx.fillRect(0, 0, size, size);
 
-  let seed = 313;
+  let seed = 421;
   const rand = () => {
     seed = (seed * 1664525 + 1013904223) % 4294967296;
     return seed / 4294967296;
   };
 
-  for (let i = 0; i < 1800; i++) {
+  // Coarse limestone mineral mottling & weathering patches
+  for (let i = 0; i < 3200; i++) {
     const x = rand() * size;
     const y = rand() * size;
-    const r = 1 + rand() * 5;
+    const w = 4 + rand() * 24;
+    const h = 3 + rand() * 18;
     ctx.fillStyle =
-      rand() > 0.5
-        ? `rgba(182, 174, 162, ${0.06 + rand() * 0.08})`
-        : `rgba(255, 250, 244, ${0.05 + rand() * 0.08})`;
-    ctx.fillRect(x, y, r, r);
+      rand() > 0.45
+        ? `rgba(110, 102, 88, ${0.06 + rand() * 0.11})`
+        : `rgba(248, 242, 232, ${0.05 + rand() * 0.08})`;
+    ctx.fillRect(x, y, w, h);
   }
 
-  for (let i = 0; i < 42; i++) {
+  // Carved ashlar stone block joints for crisp tactile 3D relief
+  const rowH = 96;
+  ctx.strokeStyle = 'rgba(72, 66, 56, 0.36)';
+  ctx.lineWidth = 2.4;
+  for (let y = 0; y < size; y += rowH) {
     ctx.beginPath();
-    let x = rand() * size;
-    let y = rand() * size;
-    ctx.moveTo(x, y);
-    for (let s = 0; s < 9; s++) {
-      x += (rand() - 0.3) * 48;
-      y += (rand() - 0.5) * 28;
-      ctx.lineTo(x, y);
+    ctx.moveTo(0, y);
+    ctx.lineTo(size, y);
+    ctx.stroke();
+
+    const stagger = ((y / rowH) % 2) * 90;
+    for (let x = stagger; x < size; x += 180) {
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x, y + rowH);
+      ctx.stroke();
     }
-    ctx.strokeStyle = `rgba(136, 126, 112, ${0.06 + rand() * 0.08})`;
-    ctx.lineWidth = 0.8 + rand() * 1.4;
+  }
+
+  // Subtle vertical water streaks
+  for (let i = 0; i < 65; i++) {
+    const x = rand() * size;
+    const y = rand() * size * 0.5;
+    const len = 80 + rand() * 260;
+    ctx.strokeStyle = `rgba(62, 58, 50, ${0.05 + rand() * 0.08})`;
+    ctx.lineWidth = 1.5 + rand() * 4;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + (rand() - 0.5) * 8, y + len);
     ctx.stroke();
   }
 
@@ -53,20 +80,57 @@ function createFrostedStoneMaps(): { map: THREE.CanvasTexture; bumpMap: THREE.Ca
   map.colorSpace = THREE.SRGBColorSpace;
   map.wrapS = THREE.RepeatWrapping;
   map.wrapT = THREE.RepeatWrapping;
+  map.repeat.set(1.3, 1.3);
 
   const bumpMap = new THREE.CanvasTexture(c);
   bumpMap.wrapS = THREE.RepeatWrapping;
   bumpMap.wrapT = THREE.RepeatWrapping;
+  bumpMap.repeat.set(1.3, 1.3);
 
   return { map, bumpMap };
 }
 
+function createDryStonePlinthMap(): THREE.CanvasTexture {
+  const size = 512;
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext('2d')!;
+
+  ctx.fillStyle = '#6b655a';
+  ctx.fillRect(0, 0, size, size);
+
+  let seed = 919;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+  };
+
+  for (let y = 0; y < size; y += 28) {
+    let x = -((y / 28) % 2) * 26;
+    while (x < size) {
+      const bw = 38 + rand() * 42;
+      const shade = 78 + Math.floor(rand() * 46);
+      ctx.fillStyle = `rgb(${shade + 8}, ${shade + 4}, ${shade - 4})`;
+      ctx.fillRect(x + 2, y + 2, bw - 4, 24);
+      x += bw;
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(4, 1);
+  return tex;
+}
+
 /**
- * Architectural geometric monolith glyph shapes in normalized unit box [0..w, 0..1]
+ * Heavy monumental uppercase glyphs in normalized [0..w, 0..1]
  */
 function createGlyphShape(char: string): { shape: THREE.Shape; width: number } {
   const s = new THREE.Shape();
-  const t = 0.21; // clean bold architectural stroke width
+  const t = 0.22;
 
   switch (char) {
     case 'E': {
@@ -172,7 +236,7 @@ function createGlyphShape(char: string): { shape: THREE.Shape; width: number } {
       return { shape: s, width: w };
     }
     case 'I': {
-      const w = 0.24;
+      const w = 0.25;
       s.moveTo(0, 0);
       s.lineTo(w, 0);
       s.lineTo(w, 1);
@@ -228,8 +292,8 @@ function createGlyphShape(char: string): { shape: THREE.Shape; width: number } {
       s.closePath();
 
       const hole = new THREE.Path();
-      hole.moveTo(w * 0.30, 0.41);
-      hole.lineTo(w * 0.70, 0.41);
+      hole.moveTo(w * 0.3, 0.41);
+      hole.lineTo(w * 0.7, 0.41);
       hole.lineTo(w * 0.5, 0.83);
       hole.closePath();
       s.holes.push(hole);
@@ -249,43 +313,57 @@ export function buildMountainBillboard(): MountainBillboardRig {
     return item;
   };
 
-  const { map, bumpMap } = createFrostedStoneMaps();
+  const { map, bumpMap } = createAshlarLimestoneMaps();
+  const plinthMap = createDryStonePlinthMap();
   track(map);
   track(bumpMap);
+  track(plinthMap);
 
-  // Frosted matte Makrana stone monolith material (matches Taj Mahal aesthetic)
+  // Carved frosted Makrana limestone block material (bright sunlit ivory -> weathered stone base)
   const stoneMat = track(
     new THREE.MeshPhysicalMaterial({
-      color: '#ece4d8',
+      color: '#efe8db',
       map,
       roughness: 0.72,
-      metalness: 0.04,
-      clearcoat: 0.14,
+      metalness: 0.03,
+      clearcoat: 0.12,
       clearcoatRoughness: 0.65,
-      envMapIntensity: 0.24,
+      envMapIntensity: 0.22,
       bumpMap,
-      bumpScale: 0.015,
+      bumpScale: 0.036,
     })
   );
 
-  // Subtle dark brushed architectural anchor struts anchored into mountain slope
+  // Subtle slim stone footing matching weathered mountain rock
+  const terraceMat = track(
+    new THREE.MeshStandardMaterial({
+      color: '#8e8878',
+      map: plinthMap,
+      bumpMap: plinthMap,
+      bumpScale: 0.03,
+      roughness: 0.92,
+      metalness: 0.02,
+      envMapIntensity: 0.12,
+    })
+  );
+
+  // Dark brushed structural steel bracing angled into the rear mountain slope
   const strutMat = track(
     new THREE.MeshStandardMaterial({
-      color: '#1b2029',
-      roughness: 0.85,
-      metalness: 0.35,
+      color: '#222832',
+      roughness: 0.72,
+      metalness: 0.55,
     })
   );
 
-  const buildWord = (
+  const buildTieredRow = (
     word: string,
     targetGroup: THREE.Group,
     letterHeight: number,
     spacing: number,
     depth: number,
-    ridgeSlopeY: number,
-    ridgeCurve: number,
-    withBasePiers: boolean
+    slopeTilt: number,
+    withFooting: boolean
   ) => {
     const glyphs = [...word].map((ch) => createGlyphShape(ch));
     const totalW =
@@ -294,54 +372,63 @@ export function buildMountainBillboard(): MountainBillboardRig {
 
     let cursorX = -totalW * 0.5;
 
-    glyphs.forEach((g) => {
+    // Slim stone sill ONLY beneath the lower INDIA base so there's no floating dark plank under EXPLORE
+    if (withFooting) {
+      const ledgeW = totalW + 0.26;
+      const ledgeGeo = track(new THREE.BoxGeometry(ledgeW, 0.075, depth + 0.14));
+      const ledge = new THREE.Mesh(ledgeGeo, terraceMat);
+      ledge.position.set(0, -0.04, depth * 0.42);
+      ledge.castShadow = true;
+      ledge.receiveShadow = true;
+      targetGroup.add(ledge);
+    }
+
+    glyphs.forEach((g, idx) => {
       const geo = track(
         new THREE.ExtrudeGeometry(g.shape, {
           depth: depth / letterHeight,
           curveSegments: 24,
           bevelEnabled: true,
-          bevelThickness: 0.032,
-          bevelSize: 0.022,
+          bevelThickness: 0.036,
+          bevelSize: 0.024,
           bevelSegments: 3,
         })
       );
       geo.scale(letterHeight, letterHeight, letterHeight);
 
       const letterW = g.width * letterHeight;
-      const centerNorm = (cursorX + letterW * 0.5) / (totalW * 0.5);
-
       const letterContainer = new THREE.Group();
-      const yContour =
-        centerNorm * ridgeSlopeY - Math.pow(centerNorm, 2) * ridgeCurve;
-      letterContainer.position.set(cursorX, yContour, Math.abs(centerNorm) * -0.18);
-      letterContainer.rotation.y = -centerNorm * 0.055;
+      letterContainer.position.set(cursorX, 0, 0);
 
       const mesh = new THREE.Mesh(geo, stoneMat);
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       letterContainer.add(mesh);
 
-      if (withBasePiers) {
-        for (const sx of [letterW * 0.18, letterW * 0.82]) {
-          const pierGeo = track(new THREE.BoxGeometry(0.038, letterHeight * 0.34, 0.05));
-          const pier = new THREE.Mesh(pierGeo, strutMat);
-          pier.position.set(sx, -letterHeight * 0.15, depth * 0.36);
-          letterContainer.add(pier);
-        }
+      // Angled rear steel brace struts anchored behind key letters into the slope
+      if (idx === 0 || idx === glyphs.length - 1 || idx % 2 === 1) {
+        const braceLen = letterHeight * 0.85;
+        const braceGeo = track(new THREE.BoxGeometry(0.026, braceLen, 0.026));
+        const brace = new THREE.Mesh(braceGeo, strutMat);
+        brace.position.set(letterW * 0.52, letterHeight * 0.34, -0.2);
+        brace.rotation.x = -0.58;
+        brace.castShadow = true;
+        letterContainer.add(brace);
       }
 
       targetGroup.add(letterContainer);
       cursorX += letterW + spacing;
     });
+
+    targetGroup.rotation.z = slopeTilt;
   };
 
-  // Upper tier: clean hovering monolithic crest without piers sitting on top of INDIA
-  buildWord('EXPLORE', exploreGroup, 0.72, 0.28, 0.24, -0.16, 0.07, false);
-  exploreGroup.position.set(0.05, 1.46, -0.35);
+  // Two compact architectural limestone tiers seated on the sunlit hillside ridge
+  buildTieredRow('EXPLORE', exploreGroup, 0.54, 0.14, 0.28, -0.022, false);
+  exploreGroup.position.set(-0.08, 0.72, -0.26);
 
-  // Main monumental landmark anchored into hillside slope with piers
-  buildWord('INDIA', indiaGroup, 1.88, 0.38, 0.42, -0.36, 0.14, true);
-  indiaGroup.position.set(0.15, -0.78, 0);
+  buildTieredRow('INDIA', indiaGroup, 0.76, 0.2, 0.38, -0.032, true);
+  indiaGroup.position.set(0.04, -0.18, 0.06);
 
   group.add(exploreGroup);
   group.add(indiaGroup);

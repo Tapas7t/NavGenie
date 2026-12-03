@@ -27,7 +27,7 @@ export function HeroBillboard3D({ revealProgress }: HeroBillboard3DProps) {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 0.96;
+    renderer.toneMappingExposure = 0.92;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -36,40 +36,40 @@ export function HeroBillboard3D({ revealProgress }: HeroBillboard3DProps) {
     const pmrem = new THREE.PMREMGenerator(renderer);
     const roomEnv = new RoomEnvironment();
     scene.environment = pmrem.fromScene(roomEnv, 0.04).texture;
-    scene.environmentIntensity = 0.16;
+    scene.environmentIntensity = 0.1;
     roomEnv.dispose();
     pmrem.dispose();
 
-    const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 80);
-    camera.position.set(0, 0.15, 13.5);
+    const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 80);
+    camera.position.set(0, 0.1, 13.5);
 
-    // Match hero-misty-highlands lighting direction (golden sun upper-left, slate mountain shadows)
-    const hemi = new THREE.HemisphereLight('#9fb4d4', '#382e24', 0.45);
+    // Match sunlit ridge light from upper-left with deep alpine shadows on 3D extruded right sides
+    const hemi = new THREE.HemisphereLight('#a4bad8', '#332b22', 0.48);
     scene.add(hemi);
 
-    const sunKey = new THREE.DirectionalLight('#ffd7a1', 2.05);
-    sunKey.position.set(-8, 10, 5);
+    const sunKey = new THREE.DirectionalLight('#ffdfb0', 2.2);
+    sunKey.position.set(-6, 9, 9.5);
     sunKey.castShadow = true;
-    sunKey.shadow.mapSize.set(1024, 1024);
+    sunKey.shadow.mapSize.set(2048, 2048);
     sunKey.shadow.camera.near = 1;
     sunKey.shadow.camera.far = 30;
-    sunKey.shadow.camera.left = -7;
-    sunKey.shadow.camera.right = 7;
-    sunKey.shadow.camera.top = 5;
+    sunKey.shadow.camera.left = -6;
+    sunKey.shadow.camera.right = 6;
+    sunKey.shadow.camera.top = 4;
     sunKey.shadow.camera.bottom = -4;
-    sunKey.shadow.bias = -0.0008;
+    sunKey.shadow.bias = -0.0006;
     scene.add(sunKey);
 
-    const coolAlpineFill = new THREE.DirectionalLight('#647da3', 0.68);
-    coolAlpineFill.position.set(7, 3, 9);
+    const coolAlpineFill = new THREE.DirectionalLight('#5b7396', 0.56);
+    coolAlpineFill.position.set(8, 2, 7);
     scene.add(coolAlpineFill);
 
-    const rimBackLight = new THREE.DirectionalLight('#ffe4ba', 0.95);
-    rimBackLight.position.set(2, 7, -8);
+    const rimBackLight = new THREE.DirectionalLight('#ffdca6', 0.72);
+    rimBackLight.position.set(-4, 7, -8);
     scene.add(rimBackLight);
 
     const rig = buildMountainBillboard();
-    rig.group.rotation.set(0.05, -0.15, -0.028);
+    rig.group.rotation.set(0.06, -0.34, -0.02);
     scene.add(rig.group);
 
     let isVisible = true;
@@ -93,14 +93,15 @@ export function HeroBillboard3D({ revealProgress }: HeroBillboard3DProps) {
       camera.updateProjectionMatrix();
 
       if (w < 640) {
-        rig.group.scale.setScalar(0.35);
-        rig.group.position.set(-0.08, 1.15, 0);
+        rig.group.scale.setScalar(0.38);
+        rig.group.position.set(0.0, 0.92, 0);
       } else if (w < 1024) {
-        rig.group.scale.setScalar(0.68);
-        rig.group.position.set(0.45, 0.85, 0);
+        rig.group.scale.setScalar(0.55);
+        rig.group.position.set(0.75, 0.52, 0);
       } else {
-        rig.group.scale.setScalar(0.92);
-        rig.group.position.set(1.15, 0.74, 0);
+        // Seated cleanly on upper-right sunlit ridge above the misty treeline & hiker
+        rig.group.scale.setScalar(0.66);
+        rig.group.position.set(1.9, 0.56, 0);
       }
     };
     const ro = new ResizeObserver(handleResize);
@@ -129,16 +130,16 @@ export function HeroBillboard3D({ revealProgress }: HeroBillboard3DProps) {
       smoothPX += (pointerX - smoothPX) * 0.055;
       smoothPY += (pointerY - smoothPY) * 0.055;
 
-      const entranceOffsetY = (1 - rev) * -0.45;
+      const entranceOffsetY = (1 - rev) * -0.35;
       camera.position.set(
-        rm ? 0 : smoothPX * 0.42,
-        0.15 + entranceOffsetY + (rm ? 0 : smoothPY * 0.16),
-        13.5 - rev * 0.45
+        rm ? 0 : smoothPX * 0.34,
+        0.1 + entranceOffsetY + (rm ? 0 : smoothPY * 0.14),
+        13.5 - rev * 0.35
       );
-      camera.lookAt(viewportW < 640 ? 0.0 : 0.35, 0.25, 0);
+      camera.lookAt(viewportW < 640 ? 0.0 : 0.28, 0.15, 0);
 
-      rig.exploreGroup.position.x = 0.05 + (rm ? 0 : smoothPX * -0.06);
-      rig.indiaGroup.position.x = 0.15 + (rm ? 0 : smoothPX * 0.03);
+      rig.exploreGroup.position.x = -0.08 + (rm ? 0 : smoothPX * -0.04);
+      rig.indiaGroup.position.x = 0.04 + (rm ? 0 : smoothPX * 0.02);
 
       renderer.render(scene, camera);
     };
@@ -162,9 +163,9 @@ export function HeroBillboard3D({ revealProgress }: HeroBillboard3DProps) {
       style={{
         opacity: Math.max(0, Math.min(1, (revealProgress - 0.08) / 0.85)),
         WebkitMaskImage:
-          'linear-gradient(180deg, rgba(0,0,0,1) 0%, rgba(0,0,0,1) 46%, rgba(0,0,0,0.45) 56%, rgba(0,0,0,0) 68%)',
+          'linear-gradient(180deg, rgba(0,0,0,1) 0%, rgba(0,0,0,1) 48%, rgba(0,0,0,0.65) 54%, rgba(0,0,0,0) 64%)',
         maskImage:
-          'linear-gradient(180deg, rgba(0,0,0,1) 0%, rgba(0,0,0,1) 46%, rgba(0,0,0,0.45) 56%, rgba(0,0,0,0) 68%)',
+          'linear-gradient(180deg, rgba(0,0,0,1) 0%, rgba(0,0,0,1) 48%, rgba(0,0,0,0.65) 54%, rgba(0,0,0,0) 64%)',
       }}
     >
       <canvas ref={canvasRef} className="block h-full w-full" />
