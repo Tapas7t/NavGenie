@@ -12,6 +12,7 @@ import { FeaturedToursSection } from './components/FeaturedToursSection';
 import { JourneyPlanSection } from './components/JourneyPlanSection';
 import { JourneyNumbersSection } from './components/JourneyNumbersSection';
 import { ClientStoriesSection } from './components/ClientStoriesSection';
+import { TestimonialsSection } from './components/TestimonialsSection';
 import { ExploreToursPage } from './components/ExploreToursPage';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -28,6 +29,7 @@ export default function App() {
   const [section5InView, setSection5InView] = useState(false);
   const [section6InView, setSection6InView] = useState(false);
   const [section7InView, setSection7InView] = useState(false);
+  const [section8InView, setSection8InView] = useState(false);
   const [showAllTours, setShowAllTours] = useState(
     () => typeof window !== 'undefined' && window.location.hash === '#tours'
   );
@@ -140,7 +142,8 @@ export default function App() {
     section4InView ||
     section5InView ||
     section6InView ||
-    section7InView;
+    section7InView ||
+    section8InView;
 
   if (showAllTours) {
     return <ExploreToursPage onBackHome={closeExploreAll} />;
@@ -191,20 +194,23 @@ export default function App() {
         {/* SECTION 7: Client Stories (Hanging Picture Rail with Mixed Photo & Video Frames) */}
         <ClientStoriesSection onActiveChange={setSection7InView} />
 
-        {/* SECTION 8 Placeholder (Meet Your AI Companion) */}
+        {/* SECTION 8: Testimonials (3-Column Vertical Marquee) */}
+        <TestimonialsSection onActiveChange={setSection8InView} />
+
+        {/* SECTION 9 Placeholder (Meet Your AI Companion) */}
         <section
           id="section-companion"
           aria-label="Meet Your AI Companion Placeholder"
           className="relative z-30 flex min-h-[70vh] flex-col items-center justify-center border-t border-white/10 bg-[#07080c] px-6 text-center"
         >
           <span className="font-mono-coord rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-[11px] uppercase tracking-[0.22em] text-[#f39419]">
-            Section 08 · Next Up
+            Section 09 · Next Up
           </span>
           <h3 className="font-display mt-5 text-3xl sm:text-5xl text-white">
             Meet Your AI Companion
           </h3>
           <p className="mt-3 max-w-lg text-sm text-white/60">
-            With Section 7&apos;s client stories live above, we&apos;ll craft Section 8 right here next.
+            With Section 8&apos;s testimonials live above, we&apos;ll craft Section 9 right here next.
           </p>
         </section>
       </main>
