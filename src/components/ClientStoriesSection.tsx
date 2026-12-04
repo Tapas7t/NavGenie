@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ArrowUpRight, Camera, Film, Sparkles, Star, X } from 'lucide-react';
+import { ArrowUpRight, Film, Star, X } from 'lucide-react';
 import PictureRailGallery, { type PictureRailItem } from '@/components/ui/picture-rail-gallery';
 import { CausticsBackground } from './CausticsBackground';
 
@@ -13,24 +13,22 @@ interface ClientStoriesSectionProps {
 
 const CLIENT_STORIES: PictureRailItem[] = [
   {
-    id: 'udaipur-dawn',
-    title: 'Dawn Over Lake Pichola',
-    artist: 'Ananya & Kabir · Mumbai',
+    id: 'jaipur-family',
+    title: 'Jaipur',
+    artist: 'Ananya, Kabir & Tara · Mumbai',
     year: '2026',
-    image: '/images/stories/udaipur-4k.webp',
+    image: '/images/stories/family-jaipur.webp',
     aspect: 0.78,
     frame: 'oak',
     mat: true,
     drop: 0.04,
-    tag: '★ 5.0 · Udaipur',
-    backHeading: 'Traveller story',
+    tag: 'Jaipur',
     quote:
-      'Every morning felt unhurried — from our private wooden boat crossing Pichola at sunrise to candlelit courtyard dinners.',
-    details: ['Thar Dunes & Udaipur Palaces', '7 Days · Private Concierge', 'Verified 5.0 ★ Review'],
+      'Walking golden sandstone courtyards together at sunrise with zero rush made this our daughter’s favourite memory.',
   },
   {
     id: 'ladakh-film',
-    title: 'Crossing High Passes',
+    title: 'Ladakh',
     artist: 'Rohan Verma · Bengaluru',
     year: '2026',
     image: '/images/wheel/ladakh-4k.webp',
@@ -38,15 +36,13 @@ const CLIENT_STORIES: PictureRailItem[] = [
     aspect: 1.32,
     frame: 'black',
     drop: 0.14,
-    tag: '▶ Film · Ladakh',
-    backHeading: 'Field film & note',
+    tag: 'Ladakh',
     quote:
       'Our driver knew every ridge weather shift across Khardung La. Waking up beside Pangong still feels surreal.',
-    details: ['Ladakh & Pangong Sky Pass', '7 Days · Expedition SUV', 'Motion Reel + Diary'],
   },
   {
     id: 'varanasi-ghats',
-    title: 'Aarti Lamps Along Kashi',
+    title: 'Varanasi',
     artist: 'Elena & Marco · Milan',
     year: '2026',
     image: '/images/stories/varanasi-4k.webp',
@@ -54,15 +50,13 @@ const CLIENT_STORIES: PictureRailItem[] = [
     frame: 'white',
     mat: true,
     drop: 0.0,
-    tag: '★ 5.0 · Varanasi',
-    backHeading: 'Traveller story',
+    tag: 'Varanasi',
     quote:
       'Drifting past Assi Ghat at dawn while temple bells echoed across the river was the most moving hour of our lives.',
-    details: ['Varanasi & Sacred Ganga Dawn', '5 Days · Heritage Scholar', 'Verified 5.0 ★ Review'],
   },
   {
-    id: 'india-mosaic-film',
-    title: 'Colors of Rajasthan',
+    id: 'rajasthan-film',
+    title: 'Rajasthan',
     artist: 'Meera Nair · Kochi',
     year: '2026',
     image: '/images/india-reel-poster.jpg',
@@ -70,15 +64,13 @@ const CLIENT_STORIES: PictureRailItem[] = [
     aspect: 1.38,
     frame: 'oak',
     drop: 0.08,
-    tag: '▶ Film · Jaipur',
-    backHeading: 'Field film & note',
+    tag: 'Rajasthan',
     quote:
       'Zero tourist traps — just private textile ateliers, rooftop chai above Hawa Mahal, and seamless care throughout.',
-    details: ['Golden Triangle Imperial', '6 Days · Boutique Havelis', 'Motion Reel + Diary'],
   },
   {
     id: 'hampi-ruins',
-    title: 'Granite Boulders & Silence',
+    title: 'Hampi',
     artist: 'Vikram Sethi · Delhi',
     year: '2026',
     image: '/images/stories/hampi-4k.webp',
@@ -86,26 +78,22 @@ const CLIENT_STORIES: PictureRailItem[] = [
     frame: 'black',
     mat: true,
     drop: 0.15,
-    tag: '★ 4.9 · Hampi',
-    backHeading: 'Traveller story',
+    tag: 'Hampi',
     quote:
       'Watching sunset light hit Vijayanagara stone chariots with an architectural historian made every ruin come alive.',
-    details: ['Deccan Heritage Trail', '5 Days · Private Historian', 'Verified 4.9 ★ Review'],
   },
   {
-    id: 'goa-monsoon',
-    title: 'Golden Palms & Slow Tides',
-    artist: 'Sophia Chen · Singapore',
+    id: 'kerala-family',
+    title: 'Kerala',
+    artist: 'The Kapoor Family · Chandigarh',
     year: '2026',
-    image: '/images/stories/goa-4k.webp',
-    aspect: 1.15,
+    image: '/images/stories/family-kerala.webp',
+    aspect: 1.18,
     frame: 'white',
     drop: 0.02,
-    tag: '★ 5.0 · Goa',
-    backHeading: 'Traveller story',
+    tag: 'Kerala',
     quote:
-      'NavGenie found us a restored 19th-century Portuguese villa tucked behind quiet coves — pure coastal calm.',
-    details: ['Konkan & Heritage Goa', '4 Days · Coastal Villa', 'Verified 5.0 ★ Review'],
+      'Three generations drifting together through quiet palm lagoons — everything from spice lunches to guides just flowed.',
   },
 ];
 
@@ -149,7 +137,7 @@ export function ClientStoriesSection({ onActiveChange }: ClientStoriesSectionPro
       ref={sectionRef}
       id="section-stories"
       aria-label="What Our Travellers Say"
-      className="relative isolate z-30 bg-[#f4f5f8] text-[#14161a] pt-20 sm:pt-24 pb-14 sm:pb-20 overflow-x-clip"
+      className="relative isolate z-30 bg-[#f4f5f8] text-[#14161a] pt-20 sm:pt-24 pb-16 sm:pb-24 overflow-x-clip"
     >
       {/* Same Studio Alabaster & Warm Sunlit Off-White Caustics Background */}
       <CausticsBackground className="absolute inset-0 -z-10 pointer-events-none" />
@@ -162,14 +150,13 @@ export function ClientStoriesSection({ onActiveChange }: ClientStoriesSectionPro
         aria-hidden="true"
       />
 
-      {/* Editorial Header Matching Reference Layout */}
+      {/* Editorial Header */}
       <div className="relative z-10 mx-auto max-w-[1360px] px-6 sm:px-12 lg:px-16 mb-6 sm:mb-8">
         <div className="inline-flex items-center gap-2 rounded-full border border-[#14161a]/12 bg-white/90 px-4 py-1.5 shadow-[0_2px_10px_rgba(0,0,0,0.03)] mb-5">
-          <Sparkles className="h-3.5 w-3.5 text-[#f39419]" strokeWidth={1.8} />
+          <span className="h-1.5 w-1.5 rounded-full bg-[#f39419]" />
           <span className="font-s3-sans text-xs font-medium text-[#14161a]/80">
             What Our Travellers Say
           </span>
-          <Sparkles className="h-3.5 w-3.5 text-[#f39419]" strokeWidth={1.8} />
         </div>
 
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-8">
@@ -183,7 +170,7 @@ export function ClientStoriesSection({ onActiveChange }: ClientStoriesSectionPro
               <span className="block">Back With Every Journey</span>
             </h2>
 
-            <div className="mt-7 flex flex-wrap items-center gap-5">
+            <div className="mt-7">
               <button
                 type="button"
                 onClick={() => setAllStoriesOpen(true)}
@@ -194,57 +181,60 @@ export function ClientStoriesSection({ onActiveChange }: ClientStoriesSectionPro
                   <ArrowUpRight className="h-4 w-4" />
                 </span>
               </button>
-
-              <button
-                type="button"
-                onClick={() => setAllStoriesOpen(true)}
-                className="inline-flex items-center gap-2 font-s3-sans text-sm font-medium text-[#c26d12] underline decoration-[#c26d12]/40 underline-offset-4 hover:text-[#14161a] hover:decoration-[#14161a] transition-colors cursor-pointer"
-              >
-                <Camera className="h-4 w-4" />
-                <span>Instagram Stories</span>
-              </button>
             </div>
           </div>
 
-          {/* 4.9 / 5.0 Avatar Social Proof Cluster */}
-          <div className="flex flex-col items-start lg:items-end">
-            <div className="flex -space-x-2.5 mb-3">
-              {HEADER_AVATARS.map((src, i) => (
-                <img
-                  key={src}
-                  src={src}
-                  alt={`NavGenie traveller ${i + 1}`}
-                  loading="lazy"
-                  className="h-10 w-10 rounded-full border-2 border-white object-cover shadow-sm"
-                />
-              ))}
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="font-s3-sans text-base font-semibold text-[#14161a] tabular-nums">
-                4.9/5.0
-              </span>
-              <div className="flex items-center gap-0.5" aria-label="4.9 out of 5 stars">
-                {Array.from({ length: 5 }).map((_, i) => (
-                  <Star key={i} className="h-4 w-4 fill-[#f39419] text-[#f39419]" />
-                ))}
-              </div>
-            </div>
-            <p className="mt-1 font-s3-sans text-xs text-[#14161a]/60">
-              Based on 2K+ reviews worldwide
+          {/* Right Editorial Prompt ("Your story could hang here next") */}
+          <div className="flex flex-col items-start lg:items-end max-w-xs lg:text-right">
+            <p className="font-s3-display italic text-xl sm:text-2xl leading-snug text-[#14161a]">
+              Your story could hang here next.
+            </p>
+            <p className="mt-2 font-s3-sans text-xs sm:text-[13.5px] leading-relaxed text-[#14161a]/60">
+              Every frame began with one conversation — from first-time explorers to three generations travelling together.
             </p>
           </div>
         </div>
       </div>
 
-      {/* Full-Width Interactive Swinging Photo & Video Picture Rail */}
+      {/* Full-Width Interactive Swinging Photo & Video Picture Rail (no click-to-open modal) */}
       <PictureRailGallery
         items={CLIENT_STORIES}
-        caption="Brush along the rail to light a story, drag frames to slide, or lift any frame to read the back."
         autoplay
         interval={2900}
+        disableDetail
       />
 
-      {/* Full Traveller Stories Grid Modal */}
+      {/* Bottom-Right Rating & Avatar Proof Cluster */}
+      <div className="relative z-10 mx-auto max-w-[1360px] px-6 sm:px-12 lg:px-16 mt-2 flex justify-end">
+        <div className="flex flex-col items-end text-right">
+          <div className="flex -space-x-2.5 mb-2.5">
+            {HEADER_AVATARS.map((src, i) => (
+              <img
+                key={src}
+                src={src}
+                alt={`NavGenie traveller ${i + 1}`}
+                loading="lazy"
+                className="h-10 w-10 rounded-full border-2 border-white object-cover shadow-sm"
+              />
+            ))}
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="font-s3-sans text-base font-semibold text-[#14161a] tabular-nums">
+              4.9/5.0
+            </span>
+            <div className="flex items-center gap-0.5" aria-label="4.9 out of 5 stars">
+              {Array.from({ length: 5 }).map((_, i) => (
+                <Star key={i} className="h-4 w-4 fill-[#f39419] text-[#f39419]" />
+              ))}
+            </div>
+          </div>
+          <p className="mt-1 font-s3-sans text-xs text-[#14161a]/60">
+            Based on 2K+ reviews worldwide
+          </p>
+        </div>
+      </div>
+
+      {/* Full Traveller Stories Grid Modal (opened only via "See All Travellers Stories") */}
       {allStoriesOpen && (
         <div
           role="dialog"
@@ -267,7 +257,7 @@ export function ClientStoriesSection({ onActiveChange }: ClientStoriesSectionPro
             </button>
 
             <span className="inline-flex items-center gap-1.5 rounded-full border border-[#14161a]/10 bg-white px-3.5 py-1 font-mono-coord text-[10.5px] uppercase tracking-[0.2em] text-[#c26d12]">
-              Verified Stories · 4.9 ★
+              Verified Stories · 4.9 / 5.0
             </span>
             <h3 className="font-s3-sans mt-3 text-2xl sm:text-4xl font-semibold tracking-tight">
               Stories That{' '}
@@ -308,13 +298,10 @@ export function ClientStoriesSection({ onActiveChange }: ClientStoriesSectionPro
                     )}
                   </div>
                   <div className="flex flex-1 flex-col p-5">
-                    <span className="font-mono-coord text-[10px] uppercase tracking-[0.18em] text-[#c26d12]">
-                      {story.tag}
-                    </span>
-                    <h4 className="font-s3-sans mt-1.5 text-lg font-semibold text-[#14161a]">
+                    <h4 className="font-s3-display italic text-xl font-medium text-[#14161a]">
                       {story.title}
                     </h4>
-                    <p className="font-s3-display italic mt-2 flex-1 text-[15px] leading-relaxed text-[#14161a]/75">
+                    <p className="font-s3-sans mt-2 flex-1 text-[13.5px] leading-relaxed text-[#14161a]/75">
                       &ldquo;{story.quote}&rdquo;
                     </p>
                     <p className="mt-4 border-t border-[#14161a]/8 pt-3 font-s3-sans text-xs font-medium text-[#14161a]/60">

@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { Sparkles } from 'lucide-react';
 import { CausticsBackground } from './CausticsBackground';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -232,11 +231,10 @@ export function JourneyNumbersSection({ onActiveChange }: JourneyNumbersSectionP
         {/* Top Eyebrow Pill (block-level wrapper so 12,000+ always stacks cleanly below) */}
         <div className="flex justify-center mb-8 sm:mb-10">
           <div className="inline-flex items-center gap-2 rounded-full border border-[#14161a]/12 bg-white/90 px-4 py-1.5 backdrop-blur-sm shadow-[0_2px_10px_rgba(0,0,0,0.03)]">
-            <Sparkles className="h-3.5 w-3.5 text-[#f39419]" strokeWidth={1.8} />
+            <span className="h-1.5 w-1.5 rounded-full bg-[#f39419]" />
             <span className="font-s3-sans text-xs font-medium text-[#14161a]/80">
               Our Journey In Numbers
             </span>
-            <Sparkles className="h-3.5 w-3.5 text-[#f39419]" strokeWidth={1.8} />
           </div>
         </div>
 

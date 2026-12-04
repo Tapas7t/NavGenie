@@ -55,6 +55,8 @@ export interface PictureRailGalleryProps extends React.ComponentProps<'section'>
   interval?: number;
   /** Lit print. Pass a number or null to control it; leave it undefined to let the gallery manage it. */
   active?: number | null;
+  /** Disable clicking a frame to lift/open the 3D detail dialog. */
+  disableDetail?: boolean;
   onActiveChange?: (index: number | null) => void;
   onOpenChange?: (index: number | null) => void;
   labels?: PictureRailGalleryLabels;
@@ -329,6 +331,7 @@ export function PictureRailGallery({
   autoplay = false,
   interval = 2600,
   active: activeProp,
+  disableDetail = false,
   onActiveChange,
   onOpenChange,
   labels = DEFAULT_LABELS,
@@ -722,10 +725,14 @@ export function PictureRailGallery({
     (index: number) => {
       stop();
       choose(index);
+      if (disableDetail) {
+        impulse(index, index % 2 ? 12 : -12);
+        return;
+      }
       setOpenIndex(index);
       host.current.onOpenChange?.(index);
     },
-    [choose, stop]
+    [choose, stop, disableDetail, impulse]
   );
 
   const sourceRect = React.useCallback(
@@ -1055,17 +1062,11 @@ export function PictureRailGallery({
               {item.tag && (
                 <span
                   data-label
-                  className={`absolute whitespace-nowrap rounded-[4px] border border-[#14161a]/12 bg-white px-2 py-[3.5px] text-[10px] font-medium leading-none tabular-nums shadow-[0_2px_6px_rgba(20,22,26,0.08)] ${
-                    lit ? 'text-[#14161a]' : 'text-[#14161a]/65'
+                  className={`absolute left-1/2 -translate-x-1/2 whitespace-nowrap font-s3-display text-[17px] sm:text-[21px] font-medium tracking-[-0.015em] leading-none transition-colors duration-300 ${
+                    lit ? 'text-[#14161a]' : 'text-[#14161a]/70'
                   }`}
-                  style={{ top: top + h + 10, right: 0 }}
+                  style={{ top: top + h + 14 }}
                 >
-                  {lit && (
-                    <span
-                      aria-hidden="true"
-                      className="mr-1 inline-block size-1.5 rounded-full bg-[#f39419] align-middle"
-                    />
-                  )}
                   {item.tag}
                 </span>
               )}
@@ -1131,7 +1132,9 @@ export function PictureRailGallery({
                   aria-label={item.title}
                   aria-describedby={`${uid}-caption`}
                   aria-pressed={lit}
-                  className="pointer-events-auto absolute cursor-pointer rounded-[2px] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[6px] focus-visible:outline-[#f39419]"
+                  className={`pointer-events-auto absolute rounded-[2px] outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[6px] focus-visible:outline-[#f39419] ${
+                    disableDetail ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'
+                  }`}
                   style={{ left: 0, top, width: w, height: h }}
                   onFocus={() => {
                     setFocusIndex(i);
@@ -1204,21 +1207,25 @@ export function PictureRailGallery({
         </div>
       )}
 
-      <div className="relative z-10 flex flex-col items-center gap-3 px-6 pb-8 pt-3 text-center">
-        <div id={`${uid}-caption`} aria-live="polite" className="min-h-[2.75rem]">
-          <p className="font-s3-sans text-sm font-medium text-[#14161a]">
-            {currentItem ? currentItem.title : caption}
-          </p>
-          {currentItem && (
-            <p className="mt-0.5 font-s3-sans text-[13px] text-[#14161a]/62">
-              {byline}
-              {byline ? ' · ' : ''}
-              <span className="text-[#c26d12] font-medium">{labels.open}</span>
-            </p>
+      {(caption || (!disableDetail && currentItem) || action) && (
+        <div className="relative z-10 flex flex-col items-center gap-3 px-6 pb-4 pt-6 text-center">
+          {(caption || (!disableDetail && currentItem)) && (
+            <div id={`${uid}-caption`} aria-live="polite" className="min-h-[1.75rem]">
+              <p className="font-s3-sans text-sm font-medium text-[#14161a]/65">
+                {!disableDetail && currentItem ? currentItem.title : caption}
+              </p>
+              {!disableDetail && currentItem && (
+                <p className="mt-0.5 font-s3-sans text-[13px] text-[#14161a]/62">
+                  {byline}
+                  {byline ? ' · ' : ''}
+                  <span className="text-[#c26d12] font-medium">{labels.open}</span>
+                </p>
+              )}
+            </div>
           )}
+          {action}
         </div>
-        {action}
-      </div>
+      )}
 
       {openIndex !== null && items[openIndex] && shapes[openIndex] && (
         <Detail
