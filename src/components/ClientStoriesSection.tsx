@@ -3,6 +3,8 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowUpRight, Film, Star, X } from 'lucide-react';
 import PictureRailGallery, { type PictureRailItem } from '@/components/ui/picture-rail-gallery';
+import { TestimonialMarquee } from '@/components/ui/testimonial-marquee';
+import { INDIA_TESTIMONIALS } from './TestimonialsSection';
 import { CausticsBackground } from './CausticsBackground';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -137,7 +139,7 @@ export function ClientStoriesSection({ onActiveChange }: ClientStoriesSectionPro
       ref={sectionRef}
       id="section-stories"
       aria-label="What Our Travellers Say"
-      className="relative isolate z-30 bg-[#f4f5f8] text-[#14161a] pt-20 sm:pt-24 pb-16 sm:pb-24 overflow-x-clip"
+      className="relative isolate z-30 bg-[#f4f5f8] text-[#14161a] pt-20 sm:pt-24 pb-20 sm:pb-28 overflow-x-clip"
     >
       {/* Same Studio Alabaster & Warm Sunlit Off-White Caustics Background */}
       <CausticsBackground className="absolute inset-0 -z-10 pointer-events-none" />
@@ -232,6 +234,14 @@ export function ClientStoriesSection({ onActiveChange }: ClientStoriesSectionPro
             Based on 2K+ reviews worldwide
           </p>
         </div>
+      </div>
+
+      {/* Unified 3-Column Vertical Testimonial Marquee directly below frames & ratings */}
+      <div
+        id="section-testimonials"
+        className="relative z-10 mx-auto max-w-[1360px] px-6 sm:px-12 lg:px-16 mt-6 sm:mt-8"
+      >
+        <TestimonialMarquee items={INDIA_TESTIMONIALS} height="620px" />
       </div>
 
       {/* Full Traveller Stories Grid Modal (opened only via "See All Travellers Stories") */}

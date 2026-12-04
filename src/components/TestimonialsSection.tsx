@@ -10,7 +10,7 @@ interface TestimonialsSectionProps {
   onActiveChange?: (active: boolean) => void;
 }
 
-const INDIA_TESTIMONIALS: TestimonialItem[] = [
+export const INDIA_TESTIMONIALS: TestimonialItem[] = [
   {
     id: 'arjun-mehta',
     name: 'Arjun Mehta',
@@ -107,37 +107,16 @@ export function TestimonialsSection({ onActiveChange }: TestimonialsSectionProps
       ref={sectionRef}
       id="section-testimonials"
       aria-label="Traveller Testimonials"
-      className="relative isolate z-30 bg-[#f4f5f8] text-[#09090B] pt-24 sm:pt-28 pb-24 sm:pb-32 overflow-x-clip"
+      className="relative isolate z-30 bg-[#f4f5f8] text-[#09090B] pt-2 sm:pt-4 pb-20 sm:pb-28 overflow-x-clip"
     >
       {/* Matching Studio Alabaster & Warm Sunlit Off-White Caustics Background */}
       <CausticsBackground className="absolute inset-0 -z-10 pointer-events-none" />
-      <div
-        className="absolute inset-x-0 top-0 h-24 -z-10 pointer-events-none bg-gradient-to-b from-[#f4f5f8]/85 via-[#f4f5f8]/40 to-transparent"
-        aria-hidden="true"
-      />
       <div
         className="absolute inset-x-0 bottom-0 h-24 -z-10 pointer-events-none bg-gradient-to-t from-[#f4f5f8] to-transparent"
         aria-hidden="true"
       />
 
       <div className="relative z-10 mx-auto max-w-[1360px] px-6 sm:px-12 lg:px-16">
-        <div className="mb-10 sm:mb-12 flex flex-col items-center text-center">
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#14161a]/12 bg-white/90 px-4 py-1.5 shadow-[0_2px_10px_rgba(0,0,0,0.03)] mb-5">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#f39419]" />
-            <span className="font-s3-sans text-xs font-medium text-[#14161a]/80">
-              Verified Reviews
-            </span>
-          </div>
-          <h2
-            className="font-s3-sans font-semibold tracking-[-0.035em] leading-[1.06] text-[#09090B]"
-            style={{ fontSize: 'clamp(34px, 4.4vw, 56px)' }}
-          >
-            Words From{' '}
-            <span className="font-s3-display italic font-medium">Every</span>{' '}
-            Corner
-          </h2>
-        </div>
-
         <TestimonialMarquee items={INDIA_TESTIMONIALS} height="620px" />
       </div>
     </section>
