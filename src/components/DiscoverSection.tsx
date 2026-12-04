@@ -537,10 +537,10 @@ export function DiscoverSection({ onLightZoneChange }: DiscoverSectionProps) {
                   </p>
                 </div>
 
-                {/* Anti-Aliased Frosted Glass-Bezel Video Container */}
+                {/* Anti-Aliased Borderless Video Container */}
                 <div
                   ref={lusionFrameRef}
-                  className="group relative w-[93vw] max-w-[1380px] h-[73vh] rounded-[42px] bg-white/80 p-1.5 sm:p-2 backdrop-blur-md border border-white ring-1 ring-[#14161a]/10 shadow-[0_32px_90px_rgba(13,17,24,0.16),0_8px_26px_rgba(13,17,24,0.08)] will-change-transform"
+                  className="group relative w-[93vw] max-w-[1380px] h-[73vh] overflow-hidden rounded-[34px] bg-[#0d1118] shadow-[0_32px_90px_rgba(13,17,24,0.20),0_10px_28px_rgba(13,17,24,0.10)] will-change-transform"
                   style={{
                     outline: '1px solid transparent',
                     transformStyle: 'preserve-3d',
@@ -549,8 +549,7 @@ export function DiscoverSection({ onLightZoneChange }: DiscoverSectionProps) {
                       'perspective(1400px) translate3d(0, 14px, 0) rotateX(8.5deg) rotateY(-5.5deg) rotateZ(-3.6deg) scale(0.46)',
                   }}
                 >
-                  <div className="relative h-full w-full overflow-hidden rounded-[34px] bg-[#0d1118] ring-1 ring-black/15">
-                    <video
+                  <video
                       src="/videos/india-journey-reel.mp4"
                       poster="/images/india-reel-poster.jpg"
                       autoPlay
@@ -602,7 +601,6 @@ export function DiscoverSection({ onLightZoneChange }: DiscoverSectionProps) {
                         </span>
                       </div>
                     </div>
-                  </div>
                 </div>
 
                 {/* 1:1 Unscaled Bottom Scroll Prompt (fades gracefully downward on expand) */}
