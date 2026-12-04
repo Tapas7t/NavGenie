@@ -551,8 +551,8 @@ export function DiscoverSection({ onLightZoneChange }: DiscoverSectionProps) {
                 >
                   <div className="relative h-full w-full overflow-hidden rounded-[34px] bg-[#0d1118] ring-1 ring-black/15">
                     <video
-                      src="/videos/india-aerial-4k.mp4"
-                      poster="/images/taj-sunrise-4k.jpg"
+                      src="/videos/india-journey-reel.mp4"
+                      poster="/images/india-reel-poster.jpg"
                       autoPlay
                       loop
                       muted
@@ -687,8 +687,8 @@ export function DiscoverSection({ onLightZoneChange }: DiscoverSectionProps) {
           className="relative -mx-5 mt-14 h-[68vh] min-h-[480px] overflow-hidden bg-[#07080c] text-white flex flex-col justify-between px-6 pt-20 pb-10"
         >
           <video
-            src="/videos/india-aerial-4k.mp4"
-            poster="/images/taj-sunrise-4k.jpg"
+            src="/videos/india-journey-reel.mp4"
+            poster="/images/india-reel-poster.jpg"
             autoPlay
             loop
             muted
@@ -861,8 +861,8 @@ export function DiscoverSection({ onLightZoneChange }: DiscoverSectionProps) {
               <X className="h-4 w-4" />
             </button>
             <video
-              src="/videos/india-aerial-4k.mp4"
-              poster="/images/taj-sunrise-4k.jpg"
+              src="/videos/india-journey-reel.mp4"
+              poster="/images/india-reel-poster.jpg"
               autoPlay
               loop
               controls
