@@ -19,11 +19,9 @@ export interface TestimonialMarqueeProps {
 
 const MARQUEE_CSS = `
 .tm-lane {
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-.tm-lane::-webkit-scrollbar {
-  display: none;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 `;
 
@@ -77,10 +75,20 @@ export function TestimonialMarquee({
   className = '',
 }: TestimonialMarqueeProps) {
   const [reduced, setReduced] = React.useState(false);
+  const [draggingCol, setDraggingCol] = React.useState<number | null>(null);
   const pausedColsRef = React.useRef<boolean[]>([false, false, false]);
   const laneRefs = React.useRef<(HTMLDivElement | null)[]>([null, null, null]);
+  const trackRefs = React.useRef<(HTMLDivElement | null)[]>([null, null, null]);
   const posRef = React.useRef<number[]>([0, 0, 0]);
-  const programmaticRef = React.useRef<boolean[]>([false, false, false]);
+  const inertiaRef = React.useRef<number[]>([0, 0, 0]);
+  const dragRef = React.useRef<{
+    colIdx: number;
+    startY: number;
+    startPos: number;
+    lastY: number;
+    lastTime: number;
+    velocity: number;
+  } | null>(null);
 
   React.useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -108,20 +116,22 @@ export function TestimonialMarquee({
     []
   );
 
-  // Seamless rAF auto-drift that pauses on hover/focus/touch while keeping native scroll active
+  const wrapPos = React.useCallback((val: number, oneSet: number) => {
+    if (oneSet <= 0) return 0;
+    return ((val % oneSet) + oneSet) % oneSet;
+  }, []);
+
+  // Seamless rAF auto-drift + post-drag inertia using GPU translate3d (normal wheel scrolls the page)
   React.useEffect(() => {
     if (reduced) return;
 
-    // Initialize every lane inside the safe middle band [0.5 * oneSet, 1.5 * oneSet)
     laneRefs.current.forEach((el, idx) => {
-      if (!el) return;
-      const oneSet = el.scrollHeight / 3;
+      const track = trackRefs.current[idx];
+      if (!el || !track) return;
+      const oneSet = track.scrollHeight / 3;
       if (oneSet > 0) {
-        programmaticRef.current[idx] = true;
-        el.scrollTop = oneSet;
-        posRef.current[idx] = oneSet;
-      } else {
-        posRef.current[idx] = el.scrollTop;
+        posRef.current[idx] = laneConfigs[idx].reverse ? oneSet * 0.5 : 0;
+        track.style.transform = `translate3d(0, -${posRef.current[idx]}px, 0)`;
       }
     });
 
@@ -133,69 +143,102 @@ export function TestimonialMarquee({
       last = now;
 
       laneRefs.current.forEach((el, idx) => {
-        if (!el || el.clientHeight === 0 || pausedColsRef.current[idx]) return;
-        const oneSet = el.scrollHeight / 3;
+        const track = trackRefs.current[idx];
+        if (!el || !track || el.clientHeight === 0) return;
+        const oneSet = track.scrollHeight / 3;
         if (oneSet <= 0) return;
-        const cfg = laneConfigs[idx];
-        const speed = oneSet / cfg.durationSec;
-        let next = posRef.current[idx] + (cfg.reverse ? -1 : 1) * speed * dt;
-        if (next >= 1.5 * oneSet) next -= oneSet;
-        if (next < 0.5 * oneSet) next += oneSet;
-        posRef.current[idx] = next;
-        programmaticRef.current[idx] = true;
-        el.scrollTop = next;
+
+        // Skip auto/inertia while actively dragging this column
+        if (dragRef.current?.colIdx === idx) return;
+
+        let next = posRef.current[idx];
+        let changed = false;
+
+        if (Math.abs(inertiaRef.current[idx]) > 8) {
+          next += inertiaRef.current[idx] * dt;
+          inertiaRef.current[idx] *= Math.pow(0.04, dt);
+          changed = true;
+        } else {
+          inertiaRef.current[idx] = 0;
+          if (!pausedColsRef.current[idx]) {
+            const cfg = laneConfigs[idx];
+            const speed = oneSet / cfg.durationSec;
+            next += (cfg.reverse ? -1 : 1) * speed * dt;
+            changed = true;
+          }
+        }
+
+        if (changed) {
+          next = wrapPos(next, oneSet);
+          posRef.current[idx] = next;
+          track.style.transform = `translate3d(0, -${next}px, 0)`;
+        }
       });
 
       rafId = requestAnimationFrame(tick);
     };
 
     rafId = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(rafId);
+  }, [reduced, laneConfigs, lanes, wrapPos]);
 
-    // Attach non-passive wheel listeners per column so wheel always scrolls the hovered lane seamlessly
-    const wheelCleanups: (() => void)[] = [];
-    laneRefs.current.forEach((el, idx) => {
-      if (!el) return;
-      const onWheel = (e: WheelEvent) => {
-        e.stopPropagation();
-        const oneSet = el.scrollHeight / 3;
-        if (oneSet <= 0) return;
-        e.preventDefault();
-        pausedColsRef.current[idx] = true;
-        let next = posRef.current[idx] + e.deltaY;
-        while (next >= 1.5 * oneSet) next -= oneSet;
-        while (next < 0.5 * oneSet) next += oneSet;
-        posRef.current[idx] = next;
-        programmaticRef.current[idx] = true;
-        el.scrollTop = next;
-      };
-      el.addEventListener('wheel', onWheel, { passive: false });
-      wheelCleanups.push(() => el.removeEventListener('wheel', onWheel));
-    });
-
-    return () => {
-      cancelAnimationFrame(rafId);
-      wheelCleanups.forEach((fn) => fn());
+  const handlePointerDown = (colIdx: number, e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    pausedColsRef.current[colIdx] = true;
+    inertiaRef.current[colIdx] = 0;
+    dragRef.current = {
+      colIdx,
+      startY: e.clientY,
+      startPos: posRef.current[colIdx],
+      lastY: e.clientY,
+      lastTime: performance.now(),
+      velocity: 0,
     };
-  }, [reduced, laneConfigs, lanes]);
+    setDraggingCol(colIdx);
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // Ignore if pointer capture is unsupported
+    }
+  };
 
-  const handleLaneScroll = (idx: number) => {
-    const el = laneRefs.current[idx];
-    if (!el) return;
-    if (programmaticRef.current[idx]) {
-      programmaticRef.current[idx] = false;
-      return;
+  const handlePointerMove = (colIdx: number, e: React.PointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    if (!drag || drag.colIdx !== colIdx) return;
+    const track = trackRefs.current[colIdx];
+    if (!track) return;
+    const oneSet = track.scrollHeight / 3;
+    if (oneSet <= 0) return;
+
+    const now = performance.now();
+    const dt = Math.max((now - drag.lastTime) / 1000, 0.008);
+    const instVel = -(e.clientY - drag.lastY) / dt;
+    drag.velocity = drag.velocity * 0.5 + instVel * 0.5;
+    drag.lastY = e.clientY;
+    drag.lastTime = now;
+
+    const dy = e.clientY - drag.startY;
+    const next = wrapPos(drag.startPos - dy, oneSet);
+    posRef.current[colIdx] = next;
+    track.style.transform = `translate3d(0, -${next}px, 0)`;
+  };
+
+  const handlePointerEnd = (colIdx: number, e: React.PointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    if (!drag || drag.colIdx !== colIdx) return;
+    inertiaRef.current[colIdx] = Math.max(-1800, Math.min(1800, drag.velocity));
+    dragRef.current = null;
+    setDraggingCol(null);
+    if (e.pointerType !== 'mouse') {
+      pausedColsRef.current[colIdx] = false;
     }
-    const oneSet = el.scrollHeight / 3;
-    if (oneSet > 0) {
-      if (el.scrollTop >= 1.5 * oneSet) {
-        programmaticRef.current[idx] = true;
-        el.scrollTop -= oneSet;
-      } else if (el.scrollTop < 0.5 * oneSet) {
-        programmaticRef.current[idx] = true;
-        el.scrollTop += oneSet;
+    try {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
       }
+    } catch {
+      // Ignore if already released
     }
-    posRef.current[idx] = el.scrollTop;
   };
 
   // Reduced-motion fallback: static readable grid (no clipping, no scrolling loop)
@@ -224,18 +267,24 @@ export function TestimonialMarquee({
       <div className="grid h-full grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         {lanes.map((colItems, colIdx) => {
           const cfg = laneConfigs[colIdx];
+          const isDragging = draggingCol === colIdx;
           return (
             <div
               key={colIdx}
               ref={(node) => {
                 laneRefs.current[colIdx] = node;
               }}
-              onScroll={() => handleLaneScroll(colIdx)}
+              onPointerDown={(e) => handlePointerDown(colIdx, e)}
+              onPointerMove={(e) => handlePointerMove(colIdx, e)}
+              onPointerUp={(e) => handlePointerEnd(colIdx, e)}
+              onPointerCancel={(e) => handlePointerEnd(colIdx, e)}
               onMouseEnter={() => {
                 pausedColsRef.current[colIdx] = true;
               }}
               onMouseLeave={() => {
-                pausedColsRef.current[colIdx] = false;
+                if (dragRef.current?.colIdx !== colIdx) {
+                  pausedColsRef.current[colIdx] = false;
+                }
               }}
               onFocusCapture={() => {
                 pausedColsRef.current[colIdx] = true;
@@ -243,19 +292,19 @@ export function TestimonialMarquee({
               onBlurCapture={() => {
                 pausedColsRef.current[colIdx] = false;
               }}
-              onTouchStart={() => {
-                pausedColsRef.current[colIdx] = true;
-              }}
-              onTouchEnd={() => {
-                pausedColsRef.current[colIdx] = false;
-              }}
-              data-lenis-prevent
               tabIndex={0}
-              aria-label={`Testimonial column ${colIdx + 1}`}
-              className={`tm-lane relative h-full overflow-y-auto focus:outline-none ${cfg.visibilityClass}`}
+              aria-label={`Draggable testimonial column ${colIdx + 1}`}
+              className={`tm-lane relative h-full overflow-hidden focus:outline-none ${
+                isDragging ? 'cursor-grabbing' : 'cursor-grab'
+              } ${cfg.visibilityClass}`}
             >
-              <div className="flex flex-col gap-5 pb-5">
-                {/* Triplicate set so both up & down manual scroll and auto-drift wrap seamlessly */}
+              <div
+                ref={(node) => {
+                  trackRefs.current[colIdx] = node;
+                }}
+                className="flex flex-col gap-5 pb-5 will-change-transform"
+              >
+                {/* Triplicate set so dragging up or down wraps seamlessly */}
                 {[0, 1, 2].map((dup) => (
                   <div
                     key={dup}
