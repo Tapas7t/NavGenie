@@ -18,29 +18,12 @@ export interface TestimonialMarqueeProps {
 }
 
 const MARQUEE_CSS = `
-@keyframes tm-scroll-up {
-  0% { transform: translate3d(0, 0, 0); }
-  100% { transform: translate3d(0, -50%, 0); }
+.tm-lane {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
-@keyframes tm-scroll-down {
-  0% { transform: translate3d(0, -50%, 0); }
-  100% { transform: translate3d(0, 0, 0); }
-}
-.tm-lane-up {
-  animation: tm-scroll-up var(--tm-dur, 36s) linear infinite;
-}
-.tm-lane-down {
-  animation: tm-scroll-down var(--tm-dur, 42s) linear infinite;
-}
-.tm-wrap:hover .tm-track,
-.tm-wrap:focus-within .tm-track {
-  animation-play-state: paused;
-}
-@media (prefers-reduced-motion: reduce) {
-  .tm-track {
-    animation: none !important;
-    transform: none !important;
-  }
+.tm-lane::-webkit-scrollbar {
+  display: none;
 }
 `;
 
@@ -94,6 +77,10 @@ export function TestimonialMarquee({
   className = '',
 }: TestimonialMarqueeProps) {
   const [reduced, setReduced] = React.useState(false);
+  const pausedColsRef = React.useRef<boolean[]>([false, false, false]);
+  const laneRefs = React.useRef<(HTMLDivElement | null)[]>([null, null, null]);
+  const posRef = React.useRef<number[]>([0, 0, 0]);
+  const programmaticRef = React.useRef<boolean[]>([false, false, false]);
 
   React.useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -112,6 +99,105 @@ export function TestimonialMarquee({
     return cols;
   }, [items]);
 
+  const laneConfigs = React.useMemo(
+    () => [
+      { durationSec: 34, reverse: false, visibilityClass: 'block' },
+      { durationSec: 40, reverse: true, visibilityClass: 'hidden md:block' },
+      { durationSec: 31, reverse: false, visibilityClass: 'hidden lg:block' },
+    ],
+    []
+  );
+
+  // Seamless rAF auto-drift that pauses on hover/focus/touch while keeping native scroll active
+  React.useEffect(() => {
+    if (reduced) return;
+
+    // Initialize every lane inside the safe middle band [0.5 * oneSet, 1.5 * oneSet)
+    laneRefs.current.forEach((el, idx) => {
+      if (!el) return;
+      const oneSet = el.scrollHeight / 3;
+      if (oneSet > 0) {
+        programmaticRef.current[idx] = true;
+        el.scrollTop = oneSet;
+        posRef.current[idx] = oneSet;
+      } else {
+        posRef.current[idx] = el.scrollTop;
+      }
+    });
+
+    let rafId = 0;
+    let last = performance.now();
+
+    const tick = (now: number) => {
+      const dt = Math.min((now - last) / 1000, 0.05);
+      last = now;
+
+      laneRefs.current.forEach((el, idx) => {
+        if (!el || el.clientHeight === 0 || pausedColsRef.current[idx]) return;
+        const oneSet = el.scrollHeight / 3;
+        if (oneSet <= 0) return;
+        const cfg = laneConfigs[idx];
+        const speed = oneSet / cfg.durationSec;
+        let next = posRef.current[idx] + (cfg.reverse ? -1 : 1) * speed * dt;
+        if (next >= 1.5 * oneSet) next -= oneSet;
+        if (next < 0.5 * oneSet) next += oneSet;
+        posRef.current[idx] = next;
+        programmaticRef.current[idx] = true;
+        el.scrollTop = next;
+      });
+
+      rafId = requestAnimationFrame(tick);
+    };
+
+    rafId = requestAnimationFrame(tick);
+
+    // Attach non-passive wheel listeners per column so wheel always scrolls the hovered lane seamlessly
+    const wheelCleanups: (() => void)[] = [];
+    laneRefs.current.forEach((el, idx) => {
+      if (!el) return;
+      const onWheel = (e: WheelEvent) => {
+        e.stopPropagation();
+        const oneSet = el.scrollHeight / 3;
+        if (oneSet <= 0) return;
+        e.preventDefault();
+        pausedColsRef.current[idx] = true;
+        let next = posRef.current[idx] + e.deltaY;
+        while (next >= 1.5 * oneSet) next -= oneSet;
+        while (next < 0.5 * oneSet) next += oneSet;
+        posRef.current[idx] = next;
+        programmaticRef.current[idx] = true;
+        el.scrollTop = next;
+      };
+      el.addEventListener('wheel', onWheel, { passive: false });
+      wheelCleanups.push(() => el.removeEventListener('wheel', onWheel));
+    });
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      wheelCleanups.forEach((fn) => fn());
+    };
+  }, [reduced, laneConfigs, lanes]);
+
+  const handleLaneScroll = (idx: number) => {
+    const el = laneRefs.current[idx];
+    if (!el) return;
+    if (programmaticRef.current[idx]) {
+      programmaticRef.current[idx] = false;
+      return;
+    }
+    const oneSet = el.scrollHeight / 3;
+    if (oneSet > 0) {
+      if (el.scrollTop >= 1.5 * oneSet) {
+        programmaticRef.current[idx] = true;
+        el.scrollTop -= oneSet;
+      } else if (el.scrollTop < 0.5 * oneSet) {
+        programmaticRef.current[idx] = true;
+        el.scrollTop += oneSet;
+      }
+    }
+    posRef.current[idx] = el.scrollTop;
+  };
+
   // Reduced-motion fallback: static readable grid (no clipping, no scrolling loop)
   if (reduced) {
     return (
@@ -122,12 +208,6 @@ export function TestimonialMarquee({
       </div>
     );
   }
-
-  const laneConfigs = [
-    { duration: '34s', reverse: false, visibilityClass: 'block' },
-    { duration: '40s', reverse: true, visibilityClass: 'hidden md:block' },
-    { duration: '31s', reverse: false, visibilityClass: 'hidden lg:block' },
-  ];
 
   return (
     <div
@@ -145,18 +225,41 @@ export function TestimonialMarquee({
         {lanes.map((colItems, colIdx) => {
           const cfg = laneConfigs[colIdx];
           return (
-            <div key={colIdx} className={`relative h-full overflow-hidden ${cfg.visibilityClass}`}>
-              <div
-                className={`tm-track flex flex-col gap-5 will-change-transform ${
-                  cfg.reverse ? 'tm-lane-down' : 'tm-lane-up'
-                }`}
-                style={{ '--tm-dur': cfg.duration } as React.CSSProperties}
-              >
-                {/* Duplicate set for seamless infinite vertical loop */}
-                {[0, 1].map((dup) => (
+            <div
+              key={colIdx}
+              ref={(node) => {
+                laneRefs.current[colIdx] = node;
+              }}
+              onScroll={() => handleLaneScroll(colIdx)}
+              onMouseEnter={() => {
+                pausedColsRef.current[colIdx] = true;
+              }}
+              onMouseLeave={() => {
+                pausedColsRef.current[colIdx] = false;
+              }}
+              onFocusCapture={() => {
+                pausedColsRef.current[colIdx] = true;
+              }}
+              onBlurCapture={() => {
+                pausedColsRef.current[colIdx] = false;
+              }}
+              onTouchStart={() => {
+                pausedColsRef.current[colIdx] = true;
+              }}
+              onTouchEnd={() => {
+                pausedColsRef.current[colIdx] = false;
+              }}
+              data-lenis-prevent
+              tabIndex={0}
+              aria-label={`Testimonial column ${colIdx + 1}`}
+              className={`tm-lane relative h-full overflow-y-auto focus:outline-none ${cfg.visibilityClass}`}
+            >
+              <div className="flex flex-col gap-5 pb-5">
+                {/* Triplicate set so both up & down manual scroll and auto-drift wrap seamlessly */}
+                {[0, 1, 2].map((dup) => (
                   <div
                     key={dup}
-                    aria-hidden={dup === 1 || undefined}
+                    aria-hidden={dup !== 0 || undefined}
                     className="flex flex-col gap-5"
                   >
                     {colItems.map((item) => (
