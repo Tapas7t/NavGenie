@@ -243,6 +243,7 @@ function mix(a: number, b: number, t: number): number {
 export function WorldCanvas3D({ openingProgressRef }: WorldCanvas3DProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const startImgRef = useRef<HTMLImageElement>(null);
   const fallbackImgRef = useRef<HTMLImageElement>(null);
   const [webglUnavailable, setWebglUnavailable] = useState(false);
 
@@ -342,7 +343,7 @@ export function WorldCanvas3D({ openingProgressRef }: WorldCanvas3DProps) {
       gl.bindTexture(gl.TEXTURE_2D, tex);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       return tex;
     };
@@ -507,16 +508,19 @@ export function WorldCanvas3D({ openingProgressRef }: WorldCanvas3DProps) {
           gl.activeTexture(gl.TEXTURE0);
           gl.bindTexture(gl.TEXTURE_2D, texA);
           gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bmpA);
-          gl.generateMipmap(gl.TEXTURE_2D);
           lastUploadedA = idxA;
         }
         if (texB && bmpB && idxB !== lastUploadedB) {
           gl.activeTexture(gl.TEXTURE1);
           gl.bindTexture(gl.TEXTURE_2D, texB);
           gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bmpB);
-          gl.generateMipmap(gl.TEXTURE_2D);
           lastUploadedB = idxB;
         }
+      }
+
+      if (startImgRef.current) {
+        const startFade = 1 - smoothstep(0.01, 0.06, smoothOpenP);
+        startImgRef.current.style.opacity = String(startFade);
       }
 
       const desiredActive =
@@ -593,7 +597,17 @@ export function WorldCanvas3D({ openingProgressRef }: WorldCanvas3DProps) {
           className="h-full w-full object-cover will-change-transform"
         />
       ) : (
-        <canvas ref={canvasRef} className="block h-full w-full" />
+        <>
+          <canvas ref={canvasRef} className="block h-full w-full" />
+          {/* Exact native 4K starting image at 0% scroll (fades seamlessly into 3D WebGL on scroll) */}
+          <img
+            ref={startImgRef}
+            src={FRAME_PATHS[0]}
+            alt=""
+            decoding="async"
+            className="hidden md:block absolute inset-0 h-full w-full object-cover pointer-events-none select-none will-change-opacity"
+          />
+        </>
       )}
     </div>
   );
