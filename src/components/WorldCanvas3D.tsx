@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 interface WorldCanvas3DProps {
   openingProgressRef: React.MutableRefObject<number>;
@@ -18,12 +18,10 @@ precision highp float;
 in vec2 vUv;
 out vec4 fragColor;
 
-uniform sampler2D uStage0;
-uniform sampler2D uStage1;
-uniform sampler2D uStage2;
-uniform sampler2D uStage3;
-uniform sampler2D uStage4;
-uniform sampler2D uStage5;
+uniform sampler2D uFrameA;
+uniform sampler2D uFrameB;
+uniform float uFrameBlend;
+uniform float uFlightProgress;
 
 uniform float uLoaded;
 uniform float uTime;
@@ -31,8 +29,7 @@ uniform vec2 uResolution;
 uniform float uImgAspect;
 uniform vec2 uCursorScreen;
 uniform float uCursorActive;
-uniform float uStagePos;     // continuous 0.0 .. 5.0
-uniform float uDiveProgress; // 0.0 .. 1.0 volumetric cloud curtain flight into Section 2 Hero
+uniform float uDiveProgress; // 0.0 .. 1.0 cloud-parting handoff into Section 2 Hero
 uniform vec2 uCamShift;
 uniform float uZoom;
 
@@ -51,7 +48,6 @@ float noise(vec2 p) {
   );
 }
 
-// 5-octave smooth noise for billowing volumetric cloud puffs
 float fbm5(vec2 p) {
   float v = 0.0;
   float a = 0.52;
@@ -64,7 +60,6 @@ float fbm5(vec2 p) {
   return v;
 }
 
-// Volumetric real night cloud density + directional top moonlight self-shadowing
 vec4 renderCloudLayer(vec2 uv, vec2 scale, vec2 drift, float densityThreshold, float softness) {
   vec2 p = uv * scale + drift;
   vec2 warp = vec2(fbm5(p * 0.72), fbm5(p * 0.72 + vec2(4.2, 1.9)));
@@ -73,220 +68,149 @@ vec4 renderCloudLayer(vec2 uv, vec2 scale, vec2 drift, float densityThreshold, f
 
   float litSample = fbm5(p + warp * 0.85 + vec2(0.055, 0.085));
   float selfShadow = smoothstep(-0.18, 0.16, litSample - d);
-  vec3 shadowCol = vec3(0.07, 0.12, 0.21);
-  vec3 silverTop = vec3(0.46, 0.58, 0.74);
+  vec3 shadowCol = vec3(0.11, 0.16, 0.24);
+  vec3 silverTop = vec3(0.68, 0.75, 0.85);
   vec3 cloudCol = mix(silverTop, shadowCol, selfShadow);
   return vec4(cloudCol, alpha);
 }
 
-// Responsive aspect-preserving object-fit: cover mapping centered on monument focal zone
+// 1:1 aspect-preserving UV mapping centered on the oval airplane window (no distortion)
 vec2 toCoverUv(vec2 screenUv) {
   float screenAspect = uResolution.x / max(1.0, uResolution.y);
   vec2 uv = screenUv;
   if (screenAspect > uImgAspect) {
     float scaleY = uImgAspect / screenAspect;
-    uv.y = (uv.y - 0.45) * scaleY + 0.45;
+    uv.y = (uv.y - 0.50) * scaleY + 0.50;
   } else {
     float scaleX = screenAspect / uImgAspect;
-    uv.x = (uv.x - 0.54) * scaleX + 0.54;
+    uv.x = (uv.x - 0.495) * scaleX + 0.495;
   }
   return uv;
 }
 
-vec3 sampleStage(int idx, vec2 uv) {
-  if (idx <= 0) return texture(uStage0, uv).rgb;
-  if (idx == 1) return texture(uStage1, uv).rgb;
-  if (idx == 2) return texture(uStage2, uv).rgb;
-  if (idx == 3) return texture(uStage3, uv).rgb;
-  if (idx == 4) return texture(uStage4, uv).rgb;
-  return texture(uStage5, uv).rgb;
-}
-
-float approxDepth(vec2 uv) {
-  float rightForeground = smoothstep(0.68, 0.92, uv.x) * (1.0 - smoothstep(0.75, 0.98, uv.y));
-  float mainMonument = smoothstep(0.22, 0.78, uv.x) * (1.0 - smoothstep(0.65, 0.92, uv.y));
-  float domePeak = exp(-pow((uv.x - 0.56) * 4.5, 2.0) - pow((uv.y - 0.65) * 3.8, 2.0));
-  return clamp(0.12 + mainMonument * 0.42 + domePeak * 0.22 + rightForeground * 0.68, 0.0, 1.0);
+// Superellipse distance to the aircraft oval window opening (1.0 = inner bezel edge)
+float windowOvalDist(vec2 uv) {
+  vec2 d = (uv - vec2(0.495, 0.50)) / vec2(0.205, 0.365);
+  return pow(pow(abs(d.x), 2.5) + pow(abs(d.y), 2.5), 1.0 / 2.5);
 }
 
 void main() {
   if (uLoaded < 0.5) {
-    vec3 bg = mix(vec3(0.02, 0.04, 0.08), vec3(0.01, 0.02, 0.045), vUv.y);
+    vec3 bg = mix(vec3(0.09, 0.08, 0.07), vec3(0.04, 0.05, 0.07), vUv.y);
     fragColor = vec4(bg, 1.0);
     return;
   }
 
-  // Once the cloud curtain completely parts at dive >= 0.995, clear fully transparent to Hero
+  // Once cloud/crossfade curtain completes, clear fully transparent to HeroSection
   if (uDiveProgress >= 0.995) {
     fragColor = vec4(0.0, 0.0, 0.0, 0.0);
     return;
   }
 
   vec2 uv = toCoverUv(vUv);
-  vec2 cursorImg = toCoverUv(uCursorScreen);
+  vec2 focalCenter = vec2(0.495, 0.50);
 
-  // Low-angle 2.5D depth parallax & smooth camera push toward glowing central arch
-  vec2 focalCenter = mix(vec2(0.54, 0.46), vec2(0.51, 0.43), uDiveProgress);
-  float dHint = approxDepth(uv);
-  vec2 camUv = (uv - focalCenter) / uZoom + focalCenter;
-  camUv -= uCamShift * (0.008 + dHint * 0.024) * (1.0 - uDiveProgress * 0.75);
+  // Compute oval window depth mask: 0.06 = distant scenery, 0.50 = bezel, 0.95 = cabin wall
+  vec2 baseZoomUv = (uv - focalCenter) / uZoom + focalCenter;
+  float ovalD = windowOvalDist(baseZoomUv);
+  float cabinMask = smoothstep(0.96, 1.24, ovalD);
+  float bezelMask = smoothstep(0.92, 1.02, ovalD) * (1.0 - smoothstep(1.12, 1.28, ovalD));
+  float glassMask = 1.0 - smoothstep(0.92, 1.02, ovalD);
 
-  // Mirror water pool shimmer strictly below Charbagh horizon (~0.175)
-  float waterMask = 1.0 - smoothstep(0.155, 0.185, camUv.y);
-  if (waterMask > 0.001) {
-    float rip1 = sin(camUv.y * 230.0 - uTime * 2.2 + camUv.x * 16.0) * 0.0014;
-    float rip2 = cos(camUv.y * 140.0 + uTime * 1.6 - camUv.x * 24.0) * 0.0009;
-    camUv.x += (rip1 + rip2) * waterMask * (0.45 + 0.55 * (1.0 - camUv.y / 0.185));
-    camUv.y += rip1 * 0.45 * waterMask;
+  // Independent layered 3D parallax between cabin wall, metallic rim, and exterior scenery
+  float layerDepth = mix(0.08, 0.92, cabinMask) + bezelMask * 0.25;
+  vec2 camUv = baseZoomUv - uCamShift * (0.004 + layerDepth * 0.026) * (1.0 - uDiveProgress * 0.8);
+
+  // Subtle 3D perspective barrel depth as the camera approaches and passes through the window
+  float radial = dot(vUv - 0.5, vUv - 0.5);
+  camUv += (camUv - focalCenter) * radial * (0.035 * cabinMask) * (1.0 - uDiveProgress);
+
+  vec2 clampedUv = clamp(camUv, vec2(0.003), vec2(0.997));
+
+  // Smooth sub-frame crossfade across the 238 original 4K airplane frames
+  vec3 colA = texture(uFrameA, clampedUv).rgb;
+  vec3 colB = texture(uFrameB, clampedUv).rgb;
+  vec3 baseCol = mix(colA, colB, uFrameBlend);
+
+  // Seamless warm beige cabin wall extension for portrait viewports (prevents edge-clamp streaks)
+  float outY = max(-camUv.y, camUv.y - 1.0);
+  float outX = max(-camUv.x, camUv.x - 1.0);
+  float outAmt = smoothstep(-0.035, 0.055, max(outX, outY));
+  if (outAmt > 0.001) {
+    float sideLight = smoothstep(0.05, 0.92, vUv.x);
+    vec3 cabinLeft = vec3(0.20, 0.16, 0.12);
+    vec3 cabinRight = vec3(0.45, 0.37, 0.28);
+    float vertShade = 1.0 - 0.25 * abs(vUv.y - 0.5);
+    vec3 seamlessCabin = mix(cabinLeft, cabinRight, sideLight) * vertShade;
+    baseCol = mix(baseCol, seamlessCabin, outAmt);
   }
 
-  vec2 clampedUv = clamp(camUv, vec2(0.002), vec2(0.998));
-
-  // Smooth continuous 6-stage piece-by-piece progression (0.0 -> 5.0)
-  float s = clamp(uStagePos, 0.0, 5.0);
-  int idxA = int(floor(s));
-  int idxB = min(5, idxA + 1);
-  float blend = smoothstep(0.0, 1.0, fract(s));
-
-  vec3 colA = sampleStage(idxA, clampedUv);
-  vec3 colB = sampleStage(idxB, clampedUv);
-  vec3 baseCol = mix(colA, colB, blend);
-
-  // Subtle luminous seam breath across freshly cracked edges
-  float seamDiff = length(colB - colA);
-  float seamPulse = 4.0 * blend * (1.0 - blend) * smoothstep(0.06, 0.35, seamDiff);
-  baseCol += vec3(1.0, 0.66, 0.28) * seamPulse * 0.18;
-
-  // CURSOR INTERACTION: Brightness-only architectural moonlight spotlight (no hover explode)
-  if (uCursorActive > 0.001) {
-    vec2 aspectVec = vec2(uImgAspect, 1.0);
-    float cDist = length((camUv - cursorImg) * aspectVec);
-    float mirrorDist = length((camUv - vec2(cursorImg.x, 0.34 - cursorImg.y)) * aspectVec);
-    float spot = exp(-pow(cDist * 4.4, 2.0)) * uCursorActive;
-    float waterSpot = exp(-pow(mirrorDist * 4.8, 2.0)) * uCursorActive * waterMask;
-
-    float lum = dot(baseCol, vec3(0.299, 0.587, 0.114));
-    float detailBoost = smoothstep(0.03, 0.55, lum);
-    baseCol += baseCol * spot * (0.34 + 0.42 * detailBoost);
-    baseCol += vec3(0.55, 0.72, 0.96) * spot * detailBoost * 0.10;
-    baseCol += baseCol * waterSpot * 0.35;
-  }
-
-  // Persistent subtle Section 1 clouds (upper night cumulus + low Yamuna riverbank plumes)
-  float explodeFactor = clamp(uStagePos / 5.0, 0.0, 1.0);
-  float luma = dot(baseCol, vec3(0.299, 0.587, 0.114));
-  float bgFade = 1.0 - smoothstep(0.0, 0.42, uDiveProgress);
-
-  if (bgFade > 0.01) {
-    float skyZone = smoothstep(0.32, 0.72, camUv.y) * (1.0 - smoothstep(0.84, 1.0, camUv.y));
-    float skyVisibility = 1.0 - smoothstep(0.14, 0.32, luma);
-    if (skyZone * skyVisibility > 0.01) {
-      vec4 skyClouds = renderCloudLayer(camUv, vec2(3.6, 5.2), vec2(-uTime * 0.008, uTime * 0.002), 0.50, 0.28);
-      baseCol = mix(baseCol, skyClouds.rgb, skyClouds.a * skyZone * skyVisibility * 0.56 * bgFade);
+  // Subtle diagonal acrylic glass specular sheen strictly inside the oval window
+  if (glassMask > 0.01) {
+    float sheenCoord = (camUv.x - 0.35) * 1.4 + (camUv.y - 0.5) * 0.7 - uCamShift.x * 0.22;
+    float sheen = exp(-pow((sheenCoord - 0.14) * 7.5, 2.0)) * 0.055;
+    float cursorSheen = 0.0;
+    if (uCursorActive > 0.01) {
+      vec2 cursorImg = toCoverUv(uCursorScreen);
+      float cDist = length((camUv - cursorImg) * vec2(uImgAspect, 1.0));
+      cursorSheen = exp(-pow(cDist * 3.8, 2.0)) * 0.045 * uCursorActive;
     }
-
-    float bankHeight = exp(-pow((camUv.y - 0.235) * 9.5, 2.0));
-    if (bankHeight > 0.015) {
-      float bankFlanks = smoothstep(0.52, 0.10, camUv.x) + smoothstep(0.76, 0.98, camUv.x) * 0.65;
-      vec4 bankClouds = renderCloudLayer(camUv, vec2(4.4, 7.5), vec2(-uTime * 0.014 + 2.1, -uTime * 0.003), 0.44, 0.30);
-      vec3 warmBankCloud = mix(bankClouds.rgb, vec3(0.76, 0.56, 0.36), explodeFactor * 0.35 * smoothstep(0.0, 0.5, camUv.x));
-      float bankAlpha = bankClouds.a * bankHeight * clamp(bankFlanks, 0.16, 1.0) * (0.48 + explodeFactor * 0.22) * bgFade;
-      baseCol = mix(baseCol, warmBankCloud, clamp(bankAlpha, 0.0, 0.78));
-    }
-
-    if (waterMask > 0.01) {
-      float refVis = (1.0 - smoothstep(0.08, 0.26, luma)) * waterMask;
-      if (refVis > 0.01) {
-        vec2 refUv = vec2(camUv.x, 0.36 - camUv.y);
-        vec4 refClouds = renderCloudLayer(refUv, vec2(3.8, 5.6), vec2(-uTime * 0.01 + 1.0, uTime * 0.002), 0.48, 0.28);
-        baseCol = mix(baseCol, refClouds.rgb * 0.75, refClouds.a * refVis * 0.36 * bgFade);
-      }
-    }
+    baseCol += vec3(0.95, 0.97, 1.0) * (sheen + cursorSheen) * glassMask * (1.0 - uDiveProgress);
   }
 
-  // Subtle suspended midnight frost & golden dust motes
-  vec2 particleGrid = camUv * vec2(32.0, 18.0) - vec2(uTime * 0.05, uTime * 0.12);
-  vec2 pid = floor(particleGrid);
-  vec2 puv = fract(particleGrid) - 0.5;
-  float pr = hash(pid);
-  if (pr > 0.94) {
-    vec2 pOff = vec2(hash(pid + 3.1) - 0.5, hash(pid + 7.7) - 0.5) * 0.45;
-    float pd = length(puv - pOff);
-    float glint = smoothstep(0.10, 0.0, pd) * (0.45 + 0.55 * sin(uTime * 2.4 + pr * 40.0));
-    vec3 pTint = pr > 0.97 ? vec3(1.0, 0.76, 0.42) : vec3(0.68, 0.84, 1.0);
-    baseCol += pTint * glint * 0.45 * (1.0 - uDiveProgress * 0.6);
-  }
+  // Ambient cabin shadow vignette (fades out as window expands full-screen)
+  float cabinVig = 1.0 - smoothstep(0.58, 1.05, length((vUv - 0.5) * vec2(1.15, 1.0))) * 0.18 * (1.0 - smoothstep(0.65, 0.9, uFlightProgress));
+  baseCol = clamp(baseCol * cabinVig, 0.0, 1.0);
 
-  // Soft perimeter vignette & fine film grain on Section 1 monument base
-  float vig = 1.0 - smoothstep(0.5, 0.98, length((vUv - 0.5) * vec2(1.18, 1.0))) * 0.22;
-  float grain = (hash(vUv * 920.0 + fract(uTime) * 67.0) - 0.5) * 0.012;
-  baseCol = clamp(baseCol * vig + grain, 0.0, 1.0);
-
-  // ─── OPTION 1: Volumetric Cloud-Flight Curtain Into Hero (uDiveProgress: 0 -> 1) ───
+  // Phase 6: Smooth volumetric cloud-parting handoff into HeroSection (uDiveProgress: 0 -> 1)
   if (uDiveProgress <= 0.001) {
     fragColor = vec4(baseCol, 1.0);
     return;
   }
 
-  // Slow billowing radial flight coordinates
   float screenAspect = uResolution.x / max(1.0, uResolution.y);
-  vec2 centered = vUv - vec2(0.51, 0.48);
+  vec2 centered = vUv - vec2(0.50, 0.48);
   vec2 aspectCentered = vec2(centered.x * screenAspect, centered.y);
-  float flyScale = 1.0 / (1.0 + uDiveProgress * 0.78);
-  vec2 flyUvFar = centered * (0.88 + 0.30 * flyScale) + vec2(0.5);
+  float flyScale = 1.0 / (1.0 + uDiveProgress * 0.72);
+  vec2 flyUvFar = centered * (0.88 + 0.28 * flyScale) + vec2(0.5);
   vec2 flyUvNear = centered * flyScale * 0.76 + vec2(0.5);
 
-  // Two opposing slow billowing volumetric cloud banks surging inward, then gently parting
   vec4 farClouds = renderCloudLayer(
     flyUvFar,
-    vec2(2.8 * screenAspect, 2.8),
-    vec2(-uTime * 0.011, uDiveProgress * 0.07),
-    0.34,
+    vec2(2.6 * screenAspect, 2.6),
+    vec2(-uTime * 0.01, uDiveProgress * 0.06),
+    0.36,
     0.34
   );
   vec4 nearClouds = renderCloudLayer(
     flyUvNear,
-    vec2(1.9 * screenAspect, 1.9),
-    vec2(uTime * 0.014 + 5.4, -uDiveProgress * 0.11),
-    0.26,
+    vec2(1.8 * screenAspect, 1.8),
+    vec2(uTime * 0.013 + 4.2, -uDiveProgress * 0.10),
+    0.28,
     0.38
   );
 
-  // Warm golden sanctum glow lingering in cloud cores early in flight -> crisp misty slate near Hero
-  float warmPhase = 1.0 - smoothstep(0.15, 0.72, uDiveProgress);
-  float centerCoreGlow = exp(-pow(length(aspectCentered) * 2.2, 2.0)) * warmPhase;
-  vec3 cloudColor = mix(farClouds.rgb * 1.15, nearClouds.rgb * 1.32, nearClouds.a * 0.72);
-  cloudColor = mix(cloudColor, vec3(0.95, 0.68, 0.38), centerCoreGlow * 0.52);
+  float combinedNoise = clamp(farClouds.a * 0.55 + nearClouds.a * 0.70, 0.0, 1.0);
+  vec3 cloudColor = mix(farClouds.rgb * 1.1, nearClouds.rgb * 1.24, nearClouds.a * 0.7);
 
-  // Subtle moonlight rim contrast across billowing cumulus contours
-  float combinedNoise = clamp(farClouds.a * 0.6 + nearClouds.a * 0.75, 0.0, 1.0);
-
-  // Envelope:
-  // - Monument backdrop fades out smoothly once clouds thicken (0.10 -> 0.48) so Hero shows underneath
-  float tajAlpha = 1.0 - smoothstep(0.10, 0.48, uDiveProgress);
-
-  // - Cloud curtain surges full across view (0.0 -> 0.40), then parts cleanly from center outward (0.40 -> 1.0)
-  float cloudSurgeIn = smoothstep(0.0, 0.36, uDiveProgress);
-  float centerClear = smoothstep(0.38, 0.96, uDiveProgress + (0.65 - length(aspectCentered)) * 0.38);
-  float cloudCurtainAlpha = cloudSurgeIn * (1.0 - centerClear) * clamp(0.45 + combinedNoise * 0.85, 0.0, 1.0);
+  float sceneAlpha = 1.0 - smoothstep(0.08, 0.52, uDiveProgress);
+  float cloudSurgeIn = smoothstep(0.0, 0.34, uDiveProgress);
+  float centerClear = smoothstep(0.36, 0.96, uDiveProgress + (0.65 - length(aspectCentered)) * 0.38);
+  float cloudCurtainAlpha = cloudSurgeIn * (1.0 - centerClear) * clamp(0.42 + combinedNoise * 0.80, 0.0, 1.0);
   cloudCurtainAlpha *= (1.0 - smoothstep(0.84, 1.0, uDiveProgress));
 
-  // Composite Taj Mahal base underneath -> volumetric cloud curtain on top -> transparent over Hero!
-  vec3 outRgb = mix(baseCol, cloudColor, clamp(cloudCurtainAlpha / max(0.001, max(tajAlpha, cloudCurtainAlpha)), 0.0, 1.0));
-  float outAlpha = clamp(max(tajAlpha, cloudCurtainAlpha), 0.0, 1.0);
+  vec3 outRgb = mix(baseCol, cloudColor, clamp(cloudCurtainAlpha / max(0.001, max(sceneAlpha, cloudCurtainAlpha)), 0.0, 1.0));
+  float outAlpha = clamp(max(sceneAlpha, cloudCurtainAlpha), 0.0, 1.0);
 
   fragColor = vec4(clamp(outRgb, 0.0, 1.0), outAlpha);
 }
 `;
 
-const STAGE_PATHS = [
-  '/images/taj-igloo-assembled.jpg',
-  '/images/taj-stage-1-20pct.jpg',
-  '/images/taj-stage-2-40pct.jpg',
-  '/images/taj-stage-3-65pct.jpg',
-  '/images/taj-stage-4-80pct.jpg',
-  '/images/taj-igloo-exploded.jpg',
-];
+const TOTAL_FRAMES = 238;
+const FRAME_PATHS = Array.from(
+  { length: TOTAL_FRAMES },
+  (_, i) => `/airplane-window/ezgif-frame-${String(i + 1).padStart(3, '0')}.jpg`
+);
 
 function clamp01(v: number): number {
   return v < 0 ? 0 : v > 1 ? 1 : v;
@@ -297,9 +221,15 @@ function smoothstep(e0: number, e1: number, x: number): number {
   return t * t * (3 - 2 * t);
 }
 
+function mix(a: number, b: number, t: number): number {
+  return a + (b - a) * t;
+}
+
 export function WorldCanvas3D({ openingProgressRef }: WorldCanvas3DProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const fallbackImgRef = useRef<HTMLImageElement>(null);
+  const [webglUnavailable, setWebglUnavailable] = useState(false);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -312,7 +242,32 @@ export function WorldCanvas3D({ openingProgressRef }: WorldCanvas3DProps) {
       premultipliedAlpha: false,
       powerPreference: 'high-performance',
     });
-    if (!gl) return;
+
+    if (!gl) {
+      setWebglUnavailable(true);
+      let rafFallback = 0;
+      const tickFallback = () => {
+        rafFallback = requestAnimationFrame(tickFallback);
+        const p = clamp01(openingProgressRef.current);
+        const img = fallbackImgRef.current;
+        if (!img) return;
+        const idx = Math.min(
+          TOTAL_FRAMES - 1,
+          Math.max(0, Math.round(smoothstep(0.08, 0.72, p) * (TOTAL_FRAMES - 1)))
+        );
+        const nextSrc = FRAME_PATHS[idx];
+        if (img.dataset.src !== nextSrc) {
+          img.dataset.src = nextSrc;
+          img.src = nextSrc;
+        }
+        const expand = smoothstep(0.66, 0.88, p);
+        const fade = 1 - smoothstep(0.84, 0.99, p);
+        img.style.transform = `perspective(1200px) scale(${1.04 + p * 0.35 + expand * 1.3})`;
+        img.style.opacity = String(fade);
+      };
+      rafFallback = requestAnimationFrame(tickFallback);
+      return () => cancelAnimationFrame(rafFallback);
+    }
 
     const compileShader = (type: number, src: string) => {
       const shader = gl.createShader(type);
@@ -349,49 +304,106 @@ export function WorldCanvas3D({ openingProgressRef }: WorldCanvas3DProps) {
     gl.enableVertexAttribArray(posLoc);
     gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
 
-    const stageUniforms = STAGE_PATHS.map((_, idx) =>
-      gl.getUniformLocation(program, `uStage${idx}`)
-    );
     const uniforms = {
+      uFrameA: gl.getUniformLocation(program, 'uFrameA'),
+      uFrameB: gl.getUniformLocation(program, 'uFrameB'),
+      uFrameBlend: gl.getUniformLocation(program, 'uFrameBlend'),
+      uFlightProgress: gl.getUniformLocation(program, 'uFlightProgress'),
       uLoaded: gl.getUniformLocation(program, 'uLoaded'),
       uTime: gl.getUniformLocation(program, 'uTime'),
       uResolution: gl.getUniformLocation(program, 'uResolution'),
       uImgAspect: gl.getUniformLocation(program, 'uImgAspect'),
       uCursorScreen: gl.getUniformLocation(program, 'uCursorScreen'),
       uCursorActive: gl.getUniformLocation(program, 'uCursorActive'),
-      uStagePos: gl.getUniformLocation(program, 'uStagePos'),
       uDiveProgress: gl.getUniformLocation(program, 'uDiveProgress'),
       uCamShift: gl.getUniformLocation(program, 'uCamShift'),
       uZoom: gl.getUniformLocation(program, 'uZoom'),
     };
 
-    const textures: WebGLTexture[] = [];
-    let loadedCount = 0;
-    let imgAspect = 1376 / 768;
-    let disposed = false;
+    const createFrameTexture = (unit: number) => {
+      const tex = gl.createTexture();
+      if (!tex) return null;
+      gl.activeTexture(gl.TEXTURE0 + unit);
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      return tex;
+    };
 
-    STAGE_PATHS.forEach((src, unit) => {
-      const img = new Image();
-      img.onload = () => {
-        if (disposed) return;
-        const tex = gl.createTexture();
-        if (!tex) return;
-        gl.activeTexture(gl.TEXTURE0 + unit);
-        gl.bindTexture(gl.TEXTURE_2D, tex);
-        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
-        textures.push(tex);
-        if (unit === 0 && img.naturalHeight > 0) {
-          imgAspect = img.naturalWidth / img.naturalHeight;
+    const texA = createFrameTexture(0);
+    const texB = createFrameTexture(1);
+    const frameCache = new Map<number, ImageBitmap>();
+    const inFlight = new Map<number, AbortController>();
+    let firstFrameReady = false;
+    let imgAspect = 3840 / 2160;
+    let disposed = false;
+    let lastUploadedA = -1;
+    let lastUploadedB = -1;
+
+    const WINDOW_RADIUS = 22;
+    const EVICT_RADIUS = 32;
+    const MAX_CONCURRENT = 10;
+
+    const requestFrame = (idx: number) => {
+      if (disposed || idx < 0 || idx >= TOTAL_FRAMES) return;
+      if (frameCache.has(idx) || inFlight.has(idx)) return;
+      if (inFlight.size >= MAX_CONCURRENT) return;
+
+      const controller = new AbortController();
+      inFlight.set(idx, controller);
+      fetch(FRAME_PATHS[idx], { signal: controller.signal })
+        .then((res) => res.blob())
+        .then((blob) => createImageBitmap(blob, { imageOrientation: 'flipY' }))
+        .then((bitmap) => {
+          inFlight.delete(idx);
+          if (disposed) {
+            bitmap.close();
+            return;
+          }
+          frameCache.set(idx, bitmap);
+          if (idx === 0 && bitmap.height > 0) {
+            imgAspect = bitmap.width / bitmap.height;
+            firstFrameReady = true;
+          }
+        })
+        .catch(() => {
+          inFlight.delete(idx);
+        });
+    };
+
+    const syncWindow = (centerIdx: number) => {
+      requestFrame(0);
+      requestFrame(centerIdx);
+      for (let d = 1; d <= WINDOW_RADIUS; d += 1) {
+        if (centerIdx + d < TOTAL_FRAMES) requestFrame(centerIdx + d);
+        if (centerIdx - d >= 0) requestFrame(centerIdx - d);
+      }
+      for (const [k, ctrl] of inFlight.entries()) {
+        if (k !== 0 && Math.abs(k - centerIdx) > EVICT_RADIUS) {
+          ctrl.abort();
+          inFlight.delete(k);
         }
-        loadedCount += 1;
-      };
-      img.src = src;
-    });
+      }
+      for (const [k, bmp] of frameCache.entries()) {
+        if (k !== 0 && Math.abs(k - centerIdx) > EVICT_RADIUS) {
+          bmp.close();
+          frameCache.delete(k);
+        }
+      }
+    };
+
+    syncWindow(0);
+
+    const resolveLoadedFrame = (targetIdx: number): number => {
+      if (frameCache.has(targetIdx)) return targetIdx;
+      for (let d = 1; d < TOTAL_FRAMES; d += 1) {
+        if (targetIdx - d >= 0 && frameCache.has(targetIdx - d)) return targetIdx - d;
+        if (targetIdx + d < TOTAL_FRAMES && frameCache.has(targetIdx + d)) return targetIdx + d;
+      }
+      return 0;
+    };
 
     let width = 1280;
     let height = 720;
@@ -410,10 +422,10 @@ export function WorldCanvas3D({ openingProgressRef }: WorldCanvas3DProps) {
     ro.observe(container);
     handleResize();
 
-    let targetCursorX = 0.56;
-    let targetCursorY = 0.55;
-    let smoothCursorX = 0.56;
-    let smoothCursorY = 0.55;
+    let targetCursorX = 0.5;
+    let targetCursorY = 0.5;
+    let smoothCursorX = 0.5;
+    let smoothCursorY = 0.5;
     let cursorPresence = 0;
     let lastMoveTime = 0;
 
@@ -446,16 +458,49 @@ export function WorldCanvas3D({ openingProgressRef }: WorldCanvas3DProps) {
       const elapsed = rm ? 0 : (now - startTime) / 1000;
 
       const targetP = clamp01(openingProgressRef.current);
-      const dampSpeed = smoothOpenP > 0.5 ? 5.2 : 8.5;
+      const dampSpeed = smoothOpenP > 0.5 ? 5.8 : 7.5;
       smoothOpenP = rm ? targetP : smoothOpenP + (targetP - smoothOpenP) * (1 - Math.exp(-dt * dampSpeed));
 
       smoothCursorX += (targetCursorX - smoothCursorX) * (1 - Math.exp(-dt * 10));
       smoothCursorY += (targetCursorY - smoothCursorY) * (1 - Math.exp(-dt * 10));
 
       const idleSeconds = (now - lastMoveTime) / 1000;
-      const explodeProgress = smoothstep(0.03, 0.56, smoothOpenP);
-      const diveProgress = smoothstep(0.54, 1.0, smoothOpenP);
-      const stagePos = explodeProgress * 5.0;
+
+      // Phase 1 (0..0.10): Initial cabin reveal
+      // Phase 2-4 (0.06..0.64): Camera approach + 238-frame aerial flight sequence
+      // Phase 5 (0.58..0.82): Window expansion through oval frame into full-screen valley
+      // Phase 6 (0.76..1.0): Hero reveal via volumetric cloud parting
+      const flightProgress = smoothstep(0.06, 0.66, smoothOpenP);
+      const approachZoom = smoothstep(0.0, 0.58, smoothOpenP);
+      const expandZoom = smoothstep(0.58, 0.82, smoothOpenP);
+      const diveProgress = smoothstep(0.76, 1.0, smoothOpenP);
+
+      const framePos = flightProgress * (TOTAL_FRAMES - 1);
+      const rawA = Math.floor(framePos);
+      const rawB = Math.min(TOTAL_FRAMES - 1, rawA + 1);
+      const frameBlend = smoothstep(0.2, 0.8, framePos - rawA);
+
+      syncWindow(rawA);
+
+      if (firstFrameReady) {
+        const idxA = resolveLoadedFrame(rawA);
+        const idxB = resolveLoadedFrame(rawB);
+        const bmpA = frameCache.get(idxA);
+        const bmpB = frameCache.get(idxB);
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+        if (texA && bmpA && idxA !== lastUploadedA) {
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D, texA);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bmpA);
+          lastUploadedA = idxA;
+        }
+        if (texB && bmpB && idxB !== lastUploadedB) {
+          gl.activeTexture(gl.TEXTURE1);
+          gl.bindTexture(gl.TEXTURE_2D, texB);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bmpB);
+          lastUploadedB = idxB;
+        }
+      }
 
       const desiredActive =
         lastMoveTime === 0
@@ -463,26 +508,33 @@ export function WorldCanvas3D({ openingProgressRef }: WorldCanvas3DProps) {
           : cursorPresence * (idleSeconds > 5.0 ? 0.3 : 1.0) * (1 - diveProgress);
       smoothActive += (desiredActive - smoothActive) * (1 - Math.exp(-dt * 6.5));
 
-      const zoom = 1.0 + explodeProgress * 0.055 + diveProgress * 0.55;
+      // Responsive base scale so portrait screens frame the entire oval window cleanly without distortion
+      const screenAspect = width / Math.max(1, height);
+      const portraitFit = mix(1.04, 0.58, smoothstep(1.05, 0.45, screenAspect));
+      const expandTarget = mix(2.95, 3.65, smoothstep(1.05, 0.45, screenAspect));
+      const zoom = portraitFit + approachZoom * 0.34 + expandZoom * (expandTarget - portraitFit - 0.34);
+
       const camShiftX = rm
         ? 0
-        : (smoothCursorX - 0.5) * 0.45 * smoothActive + Math.sin(elapsed * 0.4) * 0.14;
+        : (smoothCursorX - 0.5) * 0.45 * smoothActive + Math.sin(elapsed * 0.35) * 0.08;
       const camShiftY = rm
         ? 0
-        : (smoothCursorY - 0.5) * 0.28 * smoothActive + explodeProgress * 0.22;
+        : (smoothCursorY - 0.5) * 0.28 * smoothActive;
 
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
 
       gl.useProgram(program);
-      stageUniforms.forEach((loc, idx) => gl.uniform1i(loc, idx));
-      gl.uniform1f(uniforms.uLoaded, loadedCount >= STAGE_PATHS.length ? 1 : 0);
+      gl.uniform1i(uniforms.uFrameA, 0);
+      gl.uniform1i(uniforms.uFrameB, 1);
+      gl.uniform1f(uniforms.uFrameBlend, frameBlend);
+      gl.uniform1f(uniforms.uFlightProgress, flightProgress);
+      gl.uniform1f(uniforms.uLoaded, firstFrameReady ? 1 : 0);
       gl.uniform1f(uniforms.uTime, elapsed);
       gl.uniform2f(uniforms.uResolution, width, height);
       gl.uniform1f(uniforms.uImgAspect, imgAspect);
       gl.uniform2f(uniforms.uCursorScreen, smoothCursorX, smoothCursorY);
       gl.uniform1f(uniforms.uCursorActive, rm ? 0 : smoothActive);
-      gl.uniform1f(uniforms.uStagePos, stagePos);
       gl.uniform1f(uniforms.uDiveProgress, diveProgress);
       gl.uniform2f(uniforms.uCamShift, camShiftX, camShiftY);
       gl.uniform1f(uniforms.uZoom, zoom);
@@ -497,7 +549,12 @@ export function WorldCanvas3D({ openingProgressRef }: WorldCanvas3DProps) {
       ro.disconnect();
       window.removeEventListener('pointermove', onPointerMove);
       document.removeEventListener('mouseleave', onPointerLeave);
-      textures.forEach((t) => gl.deleteTexture(t));
+      inFlight.forEach((ctrl) => ctrl.abort());
+      inFlight.clear();
+      frameCache.forEach((bmp) => bmp.close());
+      frameCache.clear();
+      if (texA) gl.deleteTexture(texA);
+      if (texB) gl.deleteTexture(texB);
       gl.deleteBuffer(buf);
       gl.deleteShader(vs);
       gl.deleteShader(fs);
@@ -511,7 +568,16 @@ export function WorldCanvas3D({ openingProgressRef }: WorldCanvas3DProps) {
       className="fixed inset-0 z-20 overflow-hidden pointer-events-none"
       aria-hidden="true"
     >
-      <canvas ref={canvasRef} className="block h-full w-full" />
+      {webglUnavailable ? (
+        <img
+          ref={fallbackImgRef}
+          src={FRAME_PATHS[0]}
+          alt=""
+          className="h-full w-full object-cover will-change-transform"
+        />
+      ) : (
+        <canvas ref={canvasRef} className="block h-full w-full" />
+      )}
     </div>
   );
 }
