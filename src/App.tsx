@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
-import { CabinToSkyFilmHero, CloudBridgeSection } from './components/ui/cabin-to-sky-film-hero';
+import { CabinToSkyFilmHero } from './components/ui/cabin-to-sky-film-hero';
 import { Navbar } from './components/Navbar';
 import { HeroSection } from './components/HeroSection';
 import { ManifestoCloudSection } from './components/ManifestoCloudSection';
@@ -110,10 +110,10 @@ export default function App() {
     }
     if (id === 'section-hero') {
       const heroEl = document.getElementById('section-hero');
-      const heroLandY = heroEl
-        ? heroEl.offsetTop
-        : openingSectionRef.current
-          ? openingSectionRef.current.offsetTop + openingSectionRef.current.offsetHeight
+      const heroLandY = openingSectionRef.current
+        ? Math.max(0, openingSectionRef.current.offsetTop + openingSectionRef.current.offsetHeight - window.innerHeight)
+        : heroEl
+          ? heroEl.offsetTop + window.innerHeight
           : 0;
       if (lenisRef.current) lenisRef.current.scrollTo(heroLandY, { duration: 1.5 });
       else window.scrollTo({ top: heroLandY, behavior: 'smooth' });
@@ -132,7 +132,7 @@ export default function App() {
     }
   };
 
-  const navVisible = openingProgress > 0.92;
+  const navVisible = openingProgress > 0.88;
   const lightNavbar =
     manifestoLight ||
     discoverTailLight ||
@@ -157,9 +157,6 @@ export default function App() {
         <div ref={openingSectionRef} className="relative">
           <CabinToSkyFilmHero />
         </div>
-
-        {/* Volumetric Cloud Bridge in between Sky Film & Hero Ridge */}
-        <CloudBridgeSection />
 
         {/* SECTION 2: Hero (Sunlit Ridge EXPLORE INDIA behind parting clouds) */}
         <HeroSection
