@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
-import { CabinToSkyFilmHero, CloudTransitionOverlay } from './components/ui/cabin-to-sky-film-hero';
+import { CabinToSkyFilmHero, CloudBridgeSection } from './components/ui/cabin-to-sky-film-hero';
 import { Navbar } from './components/Navbar';
 import { HeroSection } from './components/HeroSection';
 import { ManifestoCloudSection } from './components/ManifestoCloudSection';
@@ -132,8 +132,7 @@ export default function App() {
     }
   };
 
-  const heroReveal = Math.max(0, Math.min(1, (openingProgress - 0.72) / 0.16));
-  const navVisible = openingProgress > 0.88;
+  const navVisible = openingProgress > 0.92;
   const lightNavbar =
     manifestoLight ||
     discoverTailLight ||
@@ -149,9 +148,6 @@ export default function App() {
 
   return (
     <div className="relative min-h-screen bg-[#07080c] text-[#f4f1ea]">
-      {/* Volumetric Cloud Transition Curtain into Hero */}
-      <CloudTransitionOverlay progress={openingProgress} />
-
       {/* Minimal Navbar (adapts smoothly to dark sections & light cloud/paper sections) */}
       <Navbar visible={navVisible} lightTheme={lightNavbar} onScrollTo={scrollToId} />
 
@@ -162,9 +158,12 @@ export default function App() {
           <CabinToSkyFilmHero />
         </div>
 
+        {/* Volumetric Cloud Bridge in between Sky Film & Hero Ridge */}
+        <CloudBridgeSection />
+
         {/* SECTION 2: Hero (Sunlit Ridge EXPLORE INDIA behind parting clouds) */}
         <HeroSection
-          revealProgress={heroReveal}
+          revealProgress={1}
           onDiscoverClick={() => scrollToId('section-discover')}
           onReplayOpening={() => scrollToId('top')}
         />
