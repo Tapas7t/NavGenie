@@ -221,7 +221,7 @@ void main() {
 }
 `;
 
-const TOTAL_FRAMES = 238;
+const TOTAL_FRAMES = 190;
 const FRAME_PATHS = Array.from(
   { length: TOTAL_FRAMES },
   (_, i) => `/airplane-window/ezgif-frame-${String(i + 1).padStart(3, '0')}.jpg`
