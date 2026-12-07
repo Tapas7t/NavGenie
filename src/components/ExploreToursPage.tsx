@@ -45,20 +45,11 @@ export function ExploreToursPage({ onBackHome }: ExploreToursPageProps) {
           onClick={onBackHome}
           className="flex items-center gap-2.5 cursor-pointer group"
         >
-          <svg
-            width="22"
-            height="22"
-            viewBox="0 0 24 24"
-            fill="none"
-            aria-hidden="true"
-            className="text-[#c26d12] transition-transform duration-500 group-hover:rotate-45"
-          >
-            <circle cx="12" cy="12" r="9.5" stroke="currentColor" strokeWidth="1.2" opacity="0.65" />
-            <path d="M12 3.5L14.2 12L12 20.5L9.8 12L12 3.5Z" fill="currentColor" />
-          </svg>
-          <span className="text-sm font-medium uppercase tracking-[0.26em] text-[#14161a]">
-            NavGenie
-          </span>
+          <img
+            src="/images/navgenie-logo-navy.png"
+            alt="NavGenie"
+            className="h-7 w-auto object-contain"
+          />
         </button>
 
         <button

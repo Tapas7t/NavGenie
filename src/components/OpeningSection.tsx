@@ -26,11 +26,13 @@ export function OpeningSection({
         className="sticky top-0 flex h-screen w-full flex-col justify-between px-6 py-7 sm:px-14 sm:py-11 pointer-events-none overflow-hidden"
         style={{ opacity: uiOpacity }}
       >
-        {/* Minimal Top Bar with Accessible Skip Intro */}
+        {/* Minimal Top Bar with Transparent Logo + Accessible Skip Intro */}
         <div className="flex items-center justify-between">
-          <span className="font-mono-coord text-[10px] sm:text-[11px] uppercase tracking-[0.26em] text-white/85 drop-shadow-[0_2px_10px_rgba(0,0,0,0.55)]">
-            NAVGENIE
-          </span>
+          <img
+            src="/images/navgenie-logo-white.png"
+            alt="NavGenie"
+            className="h-7 sm:h-8 w-auto object-contain drop-shadow-[0_2px_10px_rgba(0,0,0,0.55)] select-none"
+          />
 
           <button
             type="button"

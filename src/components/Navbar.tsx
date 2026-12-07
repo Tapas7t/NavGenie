@@ -25,26 +25,11 @@ export function Navbar({ visible, lightTheme = false, onScrollTo }: NavbarProps)
         onClick={() => onScrollTo('section-hero')}
         className="flex items-center gap-3 text-left cursor-pointer group"
       >
-        <svg
-          width="24"
-          height="24"
-          viewBox="0 0 24 24"
-          fill="none"
-          aria-hidden="true"
-          className={`transition-transform duration-500 group-hover:rotate-45 ${
-            lightTheme ? 'text-[#c26d12]' : 'text-[#f39419]'
-          }`}
-        >
-          <circle cx="12" cy="12" r="9.5" stroke="currentColor" strokeWidth="1.2" opacity="0.65" />
-          <path d="M12 3.5L14.2 12L12 20.5L9.8 12L12 3.5Z" fill="currentColor" />
-        </svg>
-        <span
-          className={`text-base font-medium uppercase tracking-[0.26em] transition-colors ${
-            lightTheme ? 'text-[#0d1118]' : 'text-white'
-          }`}
-        >
-          NavGenie
-        </span>
+        <img
+          src={lightTheme ? '/images/navgenie-logo-navy.png' : '/images/navgenie-logo-white.png'}
+          alt="NavGenie"
+          className="h-7 sm:h-8 w-auto object-contain transition-opacity duration-300"
+        />
         <span
           className={`hidden sm:inline-block rounded-full border px-2.5 py-0.5 font-mono-coord text-[10px] tracking-[0.18em] transition-colors ${
             lightTheme
