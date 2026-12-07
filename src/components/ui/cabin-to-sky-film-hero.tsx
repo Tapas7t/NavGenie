@@ -939,7 +939,6 @@ function CharterFilm() {
   const brandRef = useRef<HTMLDivElement>(null);
   const brandWhiteRef = useRef<HTMLImageElement>(null);
   const brandNavyRef = useRef<HTMLImageElement>(null);
-  const mistRef = useRef<HTMLDivElement>(null);
   const soundRef = useRef<AirSound | null>(null);
   const timeRef = useRef(0);
   const [soundOn, setSoundOn] = useState(false);
@@ -979,7 +978,6 @@ function CharterFilm() {
     const brandEl = brandRef.current;
     const brandWhite = brandWhiteRef.current;
     const brandNavy = brandNavyRef.current;
-    const mistEl = mistRef.current;
     // The crop is only known in the browser; until then nothing is loaded.
     if (cropped === null) return;
     if (!run || !stage || !v || !grain || !cue || !outroEl || !soundBtn) return;
@@ -1093,31 +1091,20 @@ function CharterFilm() {
       }
 
       // ——— film transform: crop follows the action on narrow screens,
-      //     and during outro dives straight down into the real cloud deck ———
+      //     the held frame keeps easing back by a hair, and in the outro
+      //     the picture recedes inside its new frame ———
       const aspect = g.w / Math.max(1, g.h);
       const followCrop = clamp((1.3 - aspect) / 0.45);
       const room = (g.fw - g.w) / 2;
       const pan = followCrop * clamp((0.5 - focusX(t)) * g.fw, -room, room);
       const settle = smooth(clamp((p - SETTLE_RANGE[0]) / (SETTLE_RANGE[1] - SETTLE_RANGE[0])));
-      const dive = smooth(outro);
-      const scale = (1 + SETTLE_SCALE * (1 - settle)) * (1 + 0.56 * dive);
-      const panY = -0.11 * g.fh * dive;
+      const scale = 1 + SETTLE_SCALE * (1 - settle);
       const shift = cropped ? MOBILE.x0 * g.fw : 0;
-      const filmTransform = `translate3d(${(-g.fw / 2 + pan + shift).toFixed(1)}px, ${(-g.fh / 2 + panY).toFixed(1)}px, 0) scale(${scale.toFixed(4)})`;
+      const filmTransform = `translate3d(${(-g.fw / 2 + pan + shift).toFixed(1)}px, ${(-g.fh / 2).toFixed(1)}px, 0) scale(${scale.toFixed(4)})`;
       put(v, "transform", filmTransform);
 
-      // ——— outro: real cloud dive & cross-dissolve into Hero ridge ———
+      // ——— outro: keep full-bleed sky so CloudBridgeSection blends smoothly ———
       put(stage, "clip-path", "none");
-      const fadeOut = smooth(clamp((dive - 0.36) / 0.58));
-      put(stage, "opacity", (1 - fadeOut).toFixed(3));
-      put(stage, "filter", fadeOut > 0.01 ? `blur(${(fadeOut * 12).toFixed(1)}px)` : "none");
-      put(stage, "visibility", fadeOut > 0.99 ? "hidden" : "visible");
-      put(stage, "pointer-events", fadeOut > 0.5 ? "none" : "auto");
-      if (mistEl) {
-        const mistIn = smooth(clamp((dive - 0.15) / 0.35));
-        const mistOut = smooth(clamp((dive - 0.65) / 0.35));
-        put(mistEl, "opacity", (mistIn * (1 - mistOut) * 0.55).toFixed(3));
-      }
 
       // ——— type ———
       const since = now - introStart;
@@ -1311,7 +1298,6 @@ function CharterFilm() {
           aria-hidden="true"
         />
         <div className="air-grain" ref={grainRef} aria-hidden="true" />
-        <div className="air-dive-mist" ref={mistRef} aria-hidden="true" />
 
         <div className="air-brand" ref={brandRef}>
           <img
@@ -1651,6 +1637,64 @@ export function CloudBridgeSection() {
   );
 }
 
+export function RealCloudDeckBridge() {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const imgRef = useRef<HTMLImageElement>(null);
+
+  useEffect(() => {
+    const wrap = wrapRef.current;
+    const img = imgRef.current;
+    if (!wrap || !img) return;
+    let rafId = 0;
+
+    const update = () => {
+      rafId = 0;
+      const rect = wrap.getBoundingClientRect();
+      const vh = window.innerHeight || 900;
+      const rel = Math.max(-1, Math.min(1, (rect.top + rect.height * 0.5 - vh * 0.5) / vh));
+      img.style.transform = `translate3d(0, ${(rel * -36).toFixed(1)}px, 0) scale(1.12)`;
+    };
+
+    const onScroll = () => {
+      if (!rafId) rafId = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, []);
+
+  return (
+    <div
+      ref={wrapRef}
+      aria-hidden="true"
+      className="pointer-events-none relative z-20 -mt-[48vh] -mb-[42vh] h-[112vh] w-full overflow-hidden"
+      style={{
+        maskImage:
+          "linear-gradient(to bottom, transparent 0%, black 34%, black 66%, transparent 100%)",
+        WebkitMaskImage:
+          "linear-gradient(to bottom, transparent 0%, black 34%, black 66%, transparent 100%)",
+      }}
+    >
+      <img
+        ref={imgRef}
+        src="/video/cabin/cloud-deck.jpg"
+        alt=""
+        className="h-full w-full object-cover"
+        style={{
+          objectPosition: "50% 50%",
+          filter: "blur(2px) saturate(1.04)",
+          willChange: "transform",
+        }}
+      />
+    </div>
+  );
+}
+
 export function CabinToSkyFilmHero() {
   const still = useStill();
   return (
@@ -1704,11 +1748,9 @@ const CSS = `
 /* ——— run & stage ——— */
 
 .ctsf .air-run {
-  --outro: 100svh; /* camera dives down through the real clouds into Hero */
+  --outro: 60svh; /* after the held frame: space before CloudBridgeSection */
   position: relative;
-  z-index: 20;
   height: calc(520svh + var(--outro));
-  pointer-events: none;
 }
 
 .ctsf .air-outro {
@@ -1730,21 +1772,6 @@ const CSS = `
   background: var(--air-cloud);
   contain: layout paint;
   isolation: isolate;
-  pointer-events: auto;
-}
-
-.ctsf .air-dive-mist {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 2;
-  opacity: 0;
-  background: radial-gradient(
-    ellipse at 50% 52%,
-    rgba(232, 216, 205, 0.92) 0%,
-    rgba(203, 213, 223, 0.72) 60%,
-    rgba(232, 216, 205, 0.95) 100%
-  );
 }
 
 .ctsf .air-film {
