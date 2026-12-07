@@ -195,50 +195,32 @@ export function FooterSection({ onScrollTo, onExploreAll }: FooterSectionProps) 
     if (rm) return;
 
     const ctx = gsap.context(() => {
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          trigger: el,
+          start: 'top 60%',
+          end: 'bottom bottom',
+          scrub: 0.65,
+        },
+      });
       if (openingTitleRef.current) {
-        gsap.fromTo(
+        tl.fromTo(
           openingTitleRef.current,
-          { opacity: 0, y: 70 },
-          {
-            opacity: 1,
-            y: -60,
-            ease: 'power1.out',
-            scrollTrigger: {
-              trigger: el,
-              start: 'top 55%',
-              end: '48% top',
-              scrub: 0.7,
-            },
-          }
+          { opacity: 0, y: 60 },
+          { opacity: 1, y: -40, duration: 0.28, ease: 'power1.out' },
+          0
+        ).to(
+          openingTitleRef.current,
+          { opacity: 0, y: -140, duration: 0.22, ease: 'power1.in' },
+          0.28
         );
-        gsap.to(openingTitleRef.current, {
-          opacity: 0,
-          y: -150,
-          ease: 'power1.in',
-          scrollTrigger: {
-            trigger: el,
-            start: '34% top',
-            end: '52% top',
-            scrub: 0.6,
-          },
-        });
       }
-
       if (creditsRef.current) {
-        gsap.fromTo(
+        tl.fromTo(
           creditsRef.current,
-          { opacity: 0, y: 180 },
-          {
-            opacity: 1,
-            y: 0,
-            ease: 'power2.out',
-            scrollTrigger: {
-              trigger: el,
-              start: '50% top',
-              end: '82% bottom',
-              scrub: 0.75,
-            },
-          }
+          { opacity: 0, y: 140 },
+          { opacity: 1, y: 0, duration: 0.42, ease: 'power2.out' },
+          0.46
         );
       }
     }, el);
