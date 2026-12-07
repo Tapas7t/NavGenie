@@ -2,8 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
-import { WorldCanvas3D } from './components/WorldCanvas3D';
-import { OpeningSection } from './components/OpeningSection';
+import { CabinToSkyFilmHero } from './components/ui/cabin-to-sky-film-hero';
 import { Navbar } from './components/Navbar';
 import { HeroSection } from './components/HeroSection';
 import { ManifestoCloudSection } from './components/ManifestoCloudSection';
@@ -19,8 +18,7 @@ import { ExploreToursPage } from './components/ExploreToursPage';
 gsap.registerPlugin(ScrollTrigger);
 
 export default function App() {
-  const openingSectionRef = useRef<HTMLElement | null>(null);
-  const openingProgressRef = useRef(0);
+  const openingSectionRef = useRef<HTMLDivElement | null>(null);
   const lenisRef = useRef<Lenis | null>(null);
 
   const [openingProgress, setOpeningProgress] = useState(0);
@@ -70,7 +68,6 @@ export default function App() {
       end: 'bottom bottom',
       scrub: true,
       onUpdate: (self) => {
-        openingProgressRef.current = self.progress;
         const q = Math.round(self.progress * 200) / 200;
         if (q !== lastQuantized) {
           lastQuantized = q;
@@ -111,13 +108,13 @@ export default function App() {
       else window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
-    if (id === 'section-hero' && openingSectionRef.current) {
-      const heroLandY = Math.max(
-        0,
-        openingSectionRef.current.offsetTop +
-        openingSectionRef.current.offsetHeight -
-        window.innerHeight
-      );
+    if (id === 'section-hero') {
+      const heroEl = document.getElementById('section-hero');
+      const heroLandY = heroEl
+        ? heroEl.offsetTop
+        : openingSectionRef.current
+          ? openingSectionRef.current.offsetTop + openingSectionRef.current.offsetHeight
+          : 0;
       if (lenisRef.current) lenisRef.current.scrollTo(heroLandY, { duration: 1.5 });
       else window.scrollTo({ top: heroLandY, behavior: 'smooth' });
       return;
@@ -135,8 +132,7 @@ export default function App() {
     }
   };
 
-  const heroReveal = Math.max(0, Math.min(1, (openingProgress - 0.72) / 0.26));
-  const navVisible = openingProgress > 0.74;
+  const navVisible = openingProgress > 0.92;
   const lightNavbar =
     manifestoLight ||
     discoverTailLight ||
@@ -152,24 +148,19 @@ export default function App() {
 
   return (
     <div className="relative min-h-screen bg-[#07080c] text-[#f4f1ea]">
-      {/* Fixed Shared WebGL2 Stage + Cloud-Flight Curtain */}
-      <WorldCanvas3D openingProgressRef={openingProgressRef} />
-
       {/* Minimal Navbar (adapts smoothly to dark sections & light cloud/paper sections) */}
       <Navbar visible={navVisible} lightTheme={lightNavbar} onScrollTo={scrollToId} />
 
       {/* Vertical Scrollable Sections */}
       <main className="relative">
-        {/* SECTION 1: Opening Animation (Taj Mahal 6-Stage Disassembly -> Cloud Flight) */}
-        <OpeningSection
-          sectionRef={openingSectionRef}
-          progress={openingProgress}
-          onSkipToHero={() => scrollToId('section-hero')}
-        />
+        {/* SECTION 1 (Experiment): Cabin-to-Sky Film Hero */}
+        <div ref={openingSectionRef} className="relative">
+          <CabinToSkyFilmHero />
+        </div>
 
         {/* SECTION 2: Hero (Sunlit Ridge EXPLORE INDIA behind parting clouds) */}
         <HeroSection
-          revealProgress={heroReveal}
+          revealProgress={1}
           onDiscoverClick={() => scrollToId('section-discover')}
           onReplayOpening={() => scrollToId('top')}
         />
