@@ -13,10 +13,8 @@ const LEFT_LINKS = [
 ];
 
 const RIGHT_LINKS = [
-  { label: 'Numbers', id: 'section-numbers' },
   { label: 'Stories', id: 'section-stories' },
   { label: 'Start Planning', id: 'section-waiting' },
-  { label: 'Concierge', id: 'section-footer' },
 ];
 
 export function Navbar({ onScrollTo }: NavbarProps) {
@@ -60,14 +58,14 @@ export function Navbar({ onScrollTo }: NavbarProps) {
           >
             <span className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-white text-[#111318] shadow-md transition-transform duration-300 group-hover:scale-105">
               <span
-                className={`grid grid-cols-2 gap-[3px] transition-transform duration-300 ${
+                className={`grid grid-cols-2 gap-[3.5px] transition-transform duration-300 ${
                   open ? 'rotate-45' : ''
                 }`}
               >
-                <span className="h-[3.5px] w-[3.5px] rounded-full bg-[#111318]" />
-                <span className="h-[3.5px] w-[3.5px] rounded-full bg-[#111318]" />
-                <span className="h-[3.5px] w-[3.5px] rounded-full bg-[#111318]" />
-                <span className="h-[3.5px] w-[3.5px] rounded-full bg-[#111318]" />
+                <span className="h-[4.5px] w-[4.5px] rounded-full bg-[#111318]" />
+                <span className="h-[4.5px] w-[4.5px] rounded-full bg-[#111318]" />
+                <span className="h-[4.5px] w-[4.5px] rounded-full bg-[#111318]" />
+                <span className="h-[4.5px] w-[4.5px] rounded-full bg-[#111318]" />
               </span>
             </span>
             <span className="hidden sm:inline tracking-[-0.01em] text-white/95 drop-shadow-[0_1px_6px_rgba(0,0,0,0.45)]">
