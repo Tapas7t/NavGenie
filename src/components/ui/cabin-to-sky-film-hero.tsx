@@ -895,15 +895,27 @@ void main() {
   // Double-sided cloud bank: transparent at top (sky film) and bottom (Hero ridge),
   // dense opaque cumulus band across the middle seam so the film edge never shows.
   float topEdge = smoothstep(0.98, 0.66, vUv.y + (puff - 0.5) * 0.28);
-  float botEdge = smoothstep(0.02, 0.36, vUv.y - (puff - 0.5) * 0.28);
+  float botEdge = smoothstep(0.02, 0.34, vUv.y - (puff - 0.5) * 0.32);
   float band = topEdge * botEdge;
-  float alpha = clamp(band * (1.15 + 0.5 * puff), 0.0, 1.0);
+  float alpha = clamp(band * (1.18 + 0.52 * puff), 0.0, 1.0);
 
-  vec3 shadowCol = vec3(0.78, 0.83, 0.89);
-  vec3 midCol    = vec3(0.92, 0.94, 0.97);
-  vec3 litCol    = vec3(0.99, 0.99, 1.00);
-  vec3 col = mix(shadowCol, midCol, smoothstep(0.25, 0.60, puff));
-  col = mix(col, litCol, smoothstep(0.55, 0.88, puff));
+  // Upper clouds catch warm golden-hour peach matching the jet's sky;
+  // lower clouds cool into misty Himalayan valley haze.
+  float heightMix = smoothstep(0.25, 0.82, vUv.y);
+  vec3 coolShadow = vec3(0.76, 0.81, 0.88);
+  vec3 coolMid    = vec3(0.91, 0.94, 0.97);
+  vec3 coolLit    = vec3(0.98, 0.99, 1.00);
+
+  vec3 warmShadow = vec3(0.84, 0.77, 0.75);
+  vec3 warmMid    = vec3(0.95, 0.89, 0.85);
+  vec3 warmLit    = vec3(0.99, 0.95, 0.91);
+
+  vec3 shadowCol = mix(coolShadow, warmShadow, heightMix);
+  vec3 midCol    = mix(coolMid, warmMid, heightMix);
+  vec3 litCol    = mix(coolLit, warmLit, heightMix);
+
+  vec3 col = mix(shadowCol, midCol, smoothstep(0.24, 0.60, puff));
+  col = mix(col, litCol, smoothstep(0.54, 0.88, puff));
 
   fragColor = vec4(col, alpha);
 }`;
@@ -1619,7 +1631,7 @@ export function CloudBridgeSection() {
     <div
       ref={secRef}
       aria-hidden="true"
-      className="pointer-events-none relative z-20 -mt-[34vh] -mb-[40vh] h-[96vh] w-full overflow-hidden"
+      className="pointer-events-none relative z-20 -mt-[38vh] -mb-[42vh] h-[102vh] w-full overflow-hidden"
     >
       <canvas ref={canvasRef} className="h-full w-full" />
     </div>
