@@ -887,35 +887,35 @@ float fbm(vec2 p) {
 
 void main() {
   vec2 p = vec2((vUv.x - 0.5) * uAspect, vUv.y);
-  float t = uTime * 0.035;
-  float billow = fbm(p * vec2(2.0, 3.0) + vec2(t, -t * 0.35));
-  float detail = fbm(p * vec2(4.4, 5.4) - vec2(t * 1.2, t * 0.5));
-  float puff = billow * 0.72 + detail * 0.28;
+  float t = uTime * 0.032;
+  float billow = fbm(p * vec2(1.8, 2.6) + vec2(t, -t * 0.3));
+  float detail = fbm(p * vec2(4.2, 5.2) - vec2(t * 1.1, t * 0.45));
+  float wisp   = fbm(p * vec2(8.0, 9.0) + vec2(t * 1.6, 0.0));
+  float puff   = billow * 0.62 + detail * 0.26 + wisp * 0.12;
 
-  // Double-sided cloud bank: transparent at top (sky film) and bottom (Hero ridge),
-  // 100% opaque across vUv.y = 0.34..0.66 so the film's bottom edge can never show.
-  float topEdge = smoothstep(0.98, 0.76, vUv.y + (puff - 0.5) * 0.18);
-  float botEdge = smoothstep(0.02, 0.30, vUv.y - (puff - 0.5) * 0.24);
+  // Transparent at top (sky film) and bottom (Hero ridge), 100% opaque across the seam
+  float topEdge = smoothstep(0.99, 0.74, vUv.y + (puff - 0.5) * 0.22);
+  float botEdge = smoothstep(0.01, 0.36, vUv.y - (puff - 0.5) * 0.38);
   float band = topEdge * botEdge;
-  float alpha = clamp(band * (1.35 + 0.45 * puff), 0.0, 1.0);
+  float alpha = clamp(band * (1.32 + 0.45 * puff), 0.0, 1.0);
 
-  // Upper clouds catch warm golden-hour peach matching the jet's sky;
-  // lower clouds cool into misty Himalayan valley haze.
-  float heightMix = smoothstep(0.25, 0.82, vUv.y);
-  vec3 coolShadow = vec3(0.76, 0.81, 0.88);
-  vec3 coolMid    = vec3(0.91, 0.94, 0.97);
-  vec3 coolLit    = vec3(0.98, 0.99, 1.00);
+  // Match the film's golden-hour sunset clouds at top (vUv.y > 0.45)
+  // and transition into warm misty olive-gold valley haze over Hero (vUv.y < 0.45)
+  float heightMix = smoothstep(0.18, 0.62, vUv.y);
+  vec3 valleyShadow = vec3(0.55, 0.57, 0.49);
+  vec3 valleyMid    = vec3(0.84, 0.84, 0.79);
+  vec3 valleyLit    = vec3(0.95, 0.94, 0.90);
 
-  vec3 warmShadow = vec3(0.84, 0.77, 0.75);
-  vec3 warmMid    = vec3(0.95, 0.89, 0.85);
-  vec3 warmLit    = vec3(0.99, 0.95, 0.91);
+  vec3 sunsetShadow = vec3(0.85, 0.75, 0.70);
+  vec3 sunsetMid    = vec3(0.94, 0.87, 0.83);
+  vec3 sunsetLit    = vec3(0.99, 0.95, 0.91);
 
-  vec3 shadowCol = mix(coolShadow, warmShadow, heightMix);
-  vec3 midCol    = mix(coolMid, warmMid, heightMix);
-  vec3 litCol    = mix(coolLit, warmLit, heightMix);
+  vec3 shadowCol = mix(valleyShadow, sunsetShadow, heightMix);
+  vec3 midCol    = mix(valleyMid, sunsetMid, heightMix);
+  vec3 litCol    = mix(valleyLit, sunsetLit, heightMix);
 
-  vec3 col = mix(shadowCol, midCol, smoothstep(0.24, 0.60, puff));
-  col = mix(col, litCol, smoothstep(0.54, 0.88, puff));
+  vec3 col = mix(shadowCol, midCol, smoothstep(0.24, 0.58, puff));
+  col = mix(col, litCol, smoothstep(0.52, 0.86, puff));
 
   fragColor = vec4(col, alpha);
 }`;
