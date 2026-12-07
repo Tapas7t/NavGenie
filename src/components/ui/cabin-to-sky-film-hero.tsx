@@ -19,7 +19,7 @@
 import { Fragment, useEffect, useRef, useState, type RefObject } from "react";
 import { ArrowDown, Volume2, VolumeX, type LucideIcon } from "lucide-react";
 
-const BASE = "https://systra.tools/templates/private-charter";
+const BASE = "/video/cabin";
 
 /* One requestAnimationFrame loop for the whole page.
 
@@ -841,7 +841,75 @@ const MOBILE = {
 
 const FINAL_STILL = `${BASE}/film-final.webp`;
 
-const TAU = 0.12; // s — scroll smoothing time constant
+const TAU = 0.025; // s — responsive scroll smoothing time constant
+
+const CLOUD_VERT = `#version 300 es
+in vec2 aPos;
+out vec2 vUv;
+void main() {
+  vUv = aPos * 0.5 + 0.5;
+  gl_Position = vec4(aPos, 0.0, 1.0);
+}`;
+
+const CLOUD_FRAG = `#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 fragColor;
+uniform float uTime;
+uniform float uProgress;
+uniform float uAspect;
+
+float hash(vec2 p) {
+  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+}
+
+float noise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(hash(i + vec2(0.0, 0.0)), hash(i + vec2(1.0, 0.0)), u.x),
+    mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
+    u.y
+  );
+}
+
+float fbm(vec2 p) {
+  float v = 0.0;
+  float a = 0.52;
+  mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
+  for (int i = 0; i < 5; i++) {
+    v += a * noise(p);
+    p = rot * p * 2.04 + vec2(1.7, 9.2);
+    a *= 0.5;
+  }
+  return v;
+}
+
+void main() {
+  vec2 p = vec2((vUv.x - 0.5) * uAspect, vUv.y);
+  float t = uTime * 0.045;
+  float billow = fbm(p * vec2(2.1, 2.8) + vec2(t, -t * 0.4));
+  float detail = fbm(p * vec2(4.6, 5.2) - vec2(t * 1.4, t * 0.6));
+  float puff = billow * 0.72 + detail * 0.28;
+
+  // Clouds swell upward from the bottom horizon as outro advances (0 -> 1)
+  float rise = mix(-0.18, 1.28, smoothstep(0.04, 0.92, uProgress));
+  float edge = vUv.y - rise + (puff - 0.5) * 0.42;
+  float density = 1.0 - smoothstep(-0.22, 0.26, edge);
+
+  // Softly taper top/sides so the sky film breathes into the mist
+  float bottomSolid = smoothstep(0.28, 0.0, vUv.y) * smoothstep(0.08, 0.55, uProgress);
+  float alpha = clamp(max(density * 0.94, bottomSolid * 0.92) * smoothstep(0.0, 0.16, uProgress), 0.0, 0.96);
+
+  vec3 shadowCol = vec3(0.79, 0.84, 0.90);
+  vec3 midCol    = vec3(0.92, 0.94, 0.97);
+  vec3 litCol    = vec3(0.98, 0.98, 0.99);
+  vec3 col = mix(shadowCol, midCol, smoothstep(0.25, 0.62, puff));
+  col = mix(col, litCol, smoothstep(0.55, 0.88, puff));
+
+  fragColor = vec4(col, alpha);
+}`;
 
 /* The Sound control sits over cloud and bright sky from the window onward;
    white is unreadable there (measured ≤ 2:1), so it turns graphite. */
@@ -859,11 +927,39 @@ function CharterFilm() {
   const cueRef = useRef<HTMLParagraphElement>(null);
   const outroRef = useRef<HTMLDivElement>(null);
   const soundBtnRef = useRef<HTMLButtonElement>(null);
+  const brandRef = useRef<HTMLDivElement>(null);
+  const brandWhiteRef = useRef<HTMLImageElement>(null);
+  const brandNavyRef = useRef<HTMLImageElement>(null);
+  const cloudCanvasRef = useRef<HTMLCanvasElement>(null);
   const soundRef = useRef<AirSound | null>(null);
   const timeRef = useRef(0);
   const [soundOn, setSoundOn] = useState(false);
+  const [blobUrl, setBlobUrl] = useState<string | null>(null);
   const cropped = useMedia(MOBILE.query);
   const geometry = useFilmVars(stageRef, wake);
+
+  // Prefetch the active video into a RAM Blob URL so frame seeks have zero network lag
+  useEffect(() => {
+    if (cropped === null) return;
+    const url = cropped ? MOBILE.src : VIDEO_SRC;
+    let cancelled = false;
+    let created: string | null = null;
+    setBlobUrl(null);
+    fetch(url)
+      .then((r) => (r.ok ? r.blob() : Promise.reject(new Error("video prefetch failed"))))
+      .then((blob) => {
+        if (cancelled) return;
+        created = URL.createObjectURL(blob);
+        setBlobUrl(created);
+      })
+      .catch(() => {
+        // Direct URL fallback remains active
+      });
+    return () => {
+      cancelled = true;
+      if (created) URL.revokeObjectURL(created);
+    };
+  }, [cropped]);
 
   useEffect(() => {
     const run = runRef.current;
@@ -873,9 +969,48 @@ function CharterFilm() {
     const cue = cueRef.current;
     const outroEl = outroRef.current;
     const soundBtn = soundBtnRef.current;
+    const brandEl = brandRef.current;
+    const brandWhite = brandWhiteRef.current;
+    const brandNavy = brandNavyRef.current;
+    const cloudCanvas = cloudCanvasRef.current;
     // The crop is only known in the browser; until then nothing is loaded.
     if (cropped === null) return;
     if (!run || !stage || !v || !grain || !cue || !outroEl || !soundBtn) return;
+
+    // Lightweight WebGL2 volumetric cloud veil for the Hero transition
+    let gl: WebGL2RenderingContext | null = null;
+    let glProgram: WebGLProgram | null = null;
+    let glTimeLoc: WebGLUniformLocation | null = null;
+    let glProgLoc: WebGLUniformLocation | null = null;
+    let glAspectLoc: WebGLUniformLocation | null = null;
+    if (cloudCanvas) {
+      gl = cloudCanvas.getContext("webgl2", { alpha: true, premultipliedAlpha: false });
+      if (gl) {
+        const compile = (type: number, src: string) => {
+          const s = gl!.createShader(type)!;
+          gl!.shaderSource(s, src);
+          gl!.compileShader(s);
+          return s;
+        };
+        const vs = compile(gl.VERTEX_SHADER, CLOUD_VERT);
+        const fs = compile(gl.FRAGMENT_SHADER, CLOUD_FRAG);
+        glProgram = gl.createProgram()!;
+        gl.attachShader(glProgram, vs);
+        gl.attachShader(glProgram, fs);
+        gl.linkProgram(glProgram);
+        gl.deleteShader(vs);
+        gl.deleteShader(fs);
+        const buf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+        const loc = gl.getAttribLocation(glProgram, "aPos");
+        gl.enableVertexAttribArray(loc);
+        gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+        glTimeLoc = gl.getUniformLocation(glProgram, "uTime");
+        glProgLoc = gl.getUniformLocation(glProgram, "uProgress");
+        glAspectLoc = gl.getUniformLocation(glProgram, "uAspect");
+      }
+    }
 
     // Grain, once.
     const dpr = Math.min(3, window.devicePixelRatio || 1);
@@ -972,7 +1107,7 @@ function CharterFilm() {
         first = false;
       }
       cur = follow(cur, target, dt, TAU);
-      outro = follow(outro, outroTarget, dt, 0.08);
+      outro = follow(outro, outroTarget, dt, 0.035);
       const p = cur;
       const t = driveTime(p);
       timeRef.current = t;
@@ -999,18 +1134,8 @@ function CharterFilm() {
       const filmTransform = `translate3d(${(-g.fw / 2 + pan + shift).toFixed(1)}px, ${(-g.fh / 2).toFixed(1)}px, 0) scale(${scale.toFixed(4)})`;
       put(v, "transform", filmTransform);
 
-      // ——— outro: the frame lets go of the screen's edges ———
-      const narrow = g.w <= 640 || aspect < 0.8;
-      const side = (narrow ? 16 : Math.min(56, Math.max(24, g.w * 0.033))) * o;
-      const top = (narrow ? 64 : 84) * o;
-      const bottom = g.h * (narrow ? 0.12 : 0.1) * o;
-      put(
-        stage,
-        "clip-path",
-        o < 0.001
-          ? "none"
-          : `inset(${top.toFixed(1)}px ${side.toFixed(1)}px ${bottom.toFixed(1)}px)`,
-      );
+      // ——— outro: full-bleed sky hands off softly through volumetric clouds ———
+      put(stage, "clip-path", "none");
 
       // ——— type ———
       const since = now - introStart;
@@ -1083,13 +1208,45 @@ function CharterFilm() {
       put(soundBtn, "opacity", (1 - soundAway).toFixed(3));
       put(soundBtn, "visibility", soundAway > 0.99 ? "hidden" : "visible");
 
+      if (brandEl && brandWhite && brandNavy) {
+        const bright = t >= BRIGHT_FROM ? 1 : 0;
+        put(brandWhite, "opacity", String(1 - bright));
+        put(brandNavy, "opacity", String(bright));
+        put(brandEl, "opacity", (1 - soundAway).toFixed(3));
+        put(brandEl, "visibility", soundAway > 0.99 ? "hidden" : "visible");
+      }
+
+      if (cloudCanvas) {
+        const cloudVis = o > 0.005;
+        put(cloudCanvas, "opacity", cloudVis ? "1" : "0");
+        put(cloudCanvas, "visibility", cloudVis ? "visible" : "hidden");
+        if (cloudVis && gl && glProgram) {
+          const cw = Math.max(1, Math.round(g.w * 0.5));
+          const ch = Math.max(1, Math.round(g.h * 0.5));
+          if (cloudCanvas.width !== cw || cloudCanvas.height !== ch) {
+            cloudCanvas.width = cw;
+            cloudCanvas.height = ch;
+          }
+          gl.viewport(0, 0, cw, ch);
+          gl.clearColor(0, 0, 0, 0);
+          gl.clear(gl.COLOR_BUFFER_BIT);
+          gl.useProgram(glProgram);
+          gl.enable(gl.BLEND);
+          gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+          gl.uniform1f(glTimeLoc, now * 0.001);
+          gl.uniform1f(glProgLoc, o);
+          gl.uniform1f(glAspectLoc, cw / Math.max(1, ch));
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        }
+      }
+
       // ——— sound ———
       soundRef.current?.update(t);
       soundRef.current?.setAudible(filmActive && !document.hidden && outro < 0.5);
 
       // ——— keep going only while something is still moving ———
-      const waitingOnSeek = v.readyState >= 1 && idx !== requested && !v.seeking;
-      return cur !== target || outro !== outroTarget || waitingOnSeek || introLeft;
+      const waitingOnSeek = v.readyState >= 1 && idx !== requested;
+      return cur !== target || outro !== outroTarget || waitingOnSeek || introLeft || o > 0.01;
     };
 
     /* Everything above the aircraft's top edge (in the distance block's own
@@ -1132,6 +1289,9 @@ function CharterFilm() {
     // A finished seek may leave the playhead behind the scroll: catch up.
     const onSeeked = () => wake();
     const onMeta = () => {
+      if (timeRef.current > 0 && Math.abs(v.currentTime - timeRef.current) > 0.05) {
+        v.currentTime = timeRef.current;
+      }
       requested = -1;
       wake();
     };
@@ -1176,13 +1336,13 @@ function CharterFilm() {
   };
 
   return (
-    <section className="air-run" ref={runRef} aria-label="Gateless, private charter">
+    <section className="air-run" ref={runRef} aria-label="NavGenie — India Spatial Travel">
       <div className="air-outro" ref={outroRef} aria-hidden="true" />
       <div className="air-stage" ref={stageRef}>
         <video
           ref={videoRef}
           className={`air-film${cropped ? " air-film--crop" : ""}`}
-          src={cropped === null ? undefined : cropped ? MOBILE.src : VIDEO_SRC}
+          src={cropped === null ? undefined : blobUrl ?? (cropped ? MOBILE.src : VIDEO_SRC)}
           poster={cropped === null ? undefined : cropped ? MOBILE.poster : FIRST_STILL}
           muted
           playsInline
@@ -1193,10 +1353,28 @@ function CharterFilm() {
           aria-hidden="true"
         />
         <div className="air-grain" ref={grainRef} aria-hidden="true" />
+        <canvas ref={cloudCanvasRef} className="air-cloud-veil" aria-hidden="true" />
+
+        <div className="air-brand" ref={brandRef}>
+          <img
+            ref={brandWhiteRef}
+            src="/images/navgenie-logo-white.png"
+            alt="NavGenie"
+            className="air-brand-logo"
+          />
+          <img
+            ref={brandNavyRef}
+            src="/images/navgenie-logo-navy.png"
+            alt=""
+            aria-hidden="true"
+            className="air-brand-logo air-brand-logo--navy"
+            style={{ opacity: 0 }}
+          />
+        </div>
 
         <div className="air-copy">
           <div className="air-beat air-cold" data-beat="cold">
-            <Label text="Gateless" />
+            <Label text="NavGenie" />
             <h1 className="air-head air-head--cold">
               <span data-l>
                 <Split text="A different" />
@@ -1227,7 +1405,7 @@ function CharterFilm() {
           </div>
 
           <div className="air-beat air-final" data-beat="final">
-            <Label text="Gateless" />
+            <Label text="NavGenie" />
             <h2 className="air-head air-head--big">
               <span data-l data-delay="1">
                 <Split text="The world looks" />
@@ -1238,7 +1416,7 @@ function CharterFilm() {
               </span>
             </h2>
             <p className="air-note" data-l data-delay="5">
-              <Split text="Private charter. No gates, no queues." />
+              <Split text="Bespoke India journeys. Beyond the ordinary." />
             </p>
           </div>
 
@@ -1259,6 +1437,7 @@ function CharterFilm() {
           {soundOn ? "Sound on" : "Sound"}
         </button>
       </div>
+      <div className="air-cloud-seam" aria-hidden="true" />
     </section>
   );
 }
@@ -1334,14 +1513,15 @@ function CharterStill() {
         />
         <div className="air-copy">
           <div className="air-beat air-cold">
-            <p className="air-label">Gateless</p>
+            <p className="air-label">NavGenie</p>
             <h1 className="air-head air-head--cold">
               <span>A different</span>
               <span>point of view.</span>
             </h1>
           </div>
         </div>
-      </section>
+        <div className="air-cloud-seam" aria-hidden="true" />
+    </section>
       <section className="air-still" ref={endRef}>
         <img
           className="air-still-img air-still-img--wide"
@@ -1351,7 +1531,7 @@ function CharterStill() {
         />
         <div className="air-copy">
           <div className="air-beat air-final">
-            <p className="air-label">Gateless</p>
+            <p className="air-label">NavGenie</p>
             <h2 className="air-head air-head--big">
               <span>The world looks</span>
               <span>
@@ -1359,10 +1539,11 @@ function CharterStill() {
                 from here.
               </span>
             </h2>
-            <p className="air-note">Private charter. No gates, no queues.</p>
+            <p className="air-note">Bespoke India journeys. Beyond the ordinary.</p>
           </div>
         </div>
-      </section>
+        <div className="air-cloud-seam" aria-hidden="true" />
+    </section>
     </>
   );
 }
@@ -1424,6 +1605,93 @@ function useStill() {
   return still;
 }
 
+export function CloudTransitionOverlay({ progress }: { progress: number }) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const progRef = useRef(progress);
+  progRef.current = progress;
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: false });
+    if (!gl) return;
+
+    const compile = (type: number, src: string) => {
+      const s = gl.createShader(type)!;
+      gl.shaderSource(s, src);
+      gl.compileShader(s);
+      return s;
+    };
+    const vs = compile(gl.VERTEX_SHADER, CLOUD_VERT);
+    const fs = compile(gl.FRAGMENT_SHADER, CLOUD_FRAG);
+    const prog = gl.createProgram()!;
+    gl.attachShader(prog, vs);
+    gl.attachShader(prog, fs);
+    gl.linkProgram(prog);
+    gl.deleteShader(vs);
+    gl.deleteShader(fs);
+
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, "aPos");
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+    const uTime = gl.getUniformLocation(prog, "uTime");
+    const uProgress = gl.getUniformLocation(prog, "uProgress");
+    const uAspect = gl.getUniformLocation(prog, "uAspect");
+
+    let rafId = 0;
+    const render = (now: number) => {
+      const p = progRef.current;
+      // Active window: 0.60 -> 0.98 (swells up 0.60..0.77, parts 0.78..0.98)
+      if (p <= 0.59 || p >= 0.99) {
+        canvas.style.opacity = "0";
+        canvas.style.visibility = "hidden";
+      } else {
+        const swell = Math.min(1, Math.max(0, (p - 0.6) / 0.16));
+        const part = Math.min(1, Math.max(0, (p - 0.78) / 0.2));
+        const density = swell * (1 - part * part);
+        const w = Math.max(1, Math.round(window.innerWidth * 0.5));
+        const h = Math.max(1, Math.round(window.innerHeight * 0.5));
+        if (canvas.width !== w || canvas.height !== h) {
+          canvas.width = w;
+          canvas.height = h;
+        }
+        canvas.style.opacity = String(Math.min(1, density * 1.15));
+        canvas.style.visibility = "visible";
+        gl.viewport(0, 0, w, h);
+        gl.clearColor(0, 0, 0, 0);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        gl.useProgram(prog);
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+        gl.uniform1f(uTime, now * 0.001);
+        gl.uniform1f(uProgress, Math.min(1, swell * 0.95));
+        gl.uniform1f(uAspect, w / Math.max(1, h));
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      }
+      rafId = requestAnimationFrame(render);
+    };
+    rafId = requestAnimationFrame(render);
+    return () => {
+      cancelAnimationFrame(rafId);
+      gl.deleteProgram(prog);
+      gl.deleteBuffer(buf);
+    };
+  }, []);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      aria-hidden="true"
+      className="pointer-events-none fixed inset-0 z-20 h-full w-full"
+      style={{ opacity: 0, visibility: "hidden" }}
+    />
+  );
+}
+
 export function CabinToSkyFilmHero() {
   const still = useStill();
   return (
@@ -1458,7 +1726,7 @@ const CSS = `
   /* Spacing is set against the browser default, not a reset's 1.5. */
   line-height: normal;
   color: var(--air-ink);
-  background: var(--air-paper);
+  background: #07080c;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   font-synthesis: none;
@@ -1479,7 +1747,7 @@ const CSS = `
 .ctsf .air-run {
   --outro: 80svh; /* after the held frame: the film becomes a picture */
   position: relative;
-  height: calc(650svh + var(--outro));
+  height: calc(520svh + var(--outro));
 }
 
 .ctsf .air-outro {
@@ -1532,6 +1800,65 @@ const CSS = `
   background-repeat: repeat;
   image-rendering: pixelated;
   transform: translateZ(0);
+}
+
+.ctsf .air-cloud-veil {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 3;
+  opacity: 0;
+  visibility: hidden;
+}
+
+.ctsf .air-cloud-seam {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -14svh;
+  height: 38svh;
+  z-index: 15;
+  pointer-events: none;
+  background:
+    radial-gradient(65% 58% at 18% 54%, rgba(244, 246, 250, 0.94) 0%, rgba(244, 246, 250, 0) 72%),
+    radial-gradient(58% 55% at 52% 48%, rgba(247, 248, 251, 0.96) 0%, rgba(247, 248, 251, 0) 74%),
+    radial-gradient(62% 56% at 84% 55%, rgba(242, 245, 249, 0.92) 0%, rgba(242, 245, 249, 0) 72%),
+    linear-gradient(
+      to bottom,
+      rgba(244, 246, 250, 0) 0%,
+      rgba(244, 246, 250, 0.88) 38%,
+      rgba(244, 246, 250, 0.94) 56%,
+      rgba(244, 246, 250, 0) 100%
+    );
+  filter: blur(18px);
+}
+
+.ctsf .air-brand {
+  position: absolute;
+  left: var(--g);
+  top: var(--top);
+  z-index: 4;
+  height: clamp(26px, 3.2vw, 38px);
+  width: clamp(120px, 14vw, 175px);
+  pointer-events: none;
+  transition: opacity 200ms ease;
+}
+
+.ctsf .air-brand-logo {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: auto;
+  object-fit: contain;
+  object-position: left center;
+  transition: opacity 280ms ease;
+  filter: drop-shadow(0 2px 10px rgba(10, 14, 24, 0.25));
+}
+
+.ctsf .air-brand-logo--navy {
+  filter: drop-shadow(0 1px 6px rgba(255, 255, 255, 0.35));
 }
 
 /* ——— type ——— */
