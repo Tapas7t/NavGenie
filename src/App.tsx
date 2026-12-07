@@ -3,7 +3,6 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { CabinToSkyFilmHero, RealCloudDeckBridge } from './components/ui/cabin-to-sky-film-hero';
-import { Navbar } from './components/Navbar';
 import { HeroSection } from './components/HeroSection';
 import { ManifestoCloudSection } from './components/ManifestoCloudSection';
 import { DiscoverSection } from './components/DiscoverSection';
@@ -21,14 +20,13 @@ export default function App() {
   const openingSectionRef = useRef<HTMLDivElement | null>(null);
   const lenisRef = useRef<Lenis | null>(null);
 
-  const [openingProgress, setOpeningProgress] = useState(0);
-  const [manifestoLight, setManifestoLight] = useState(false);
-  const [discoverTailLight, setDiscoverTailLight] = useState(false);
-  const [section4InView, setSection4InView] = useState(false);
-  const [section5InView, setSection5InView] = useState(false);
-  const [section6InView, setSection6InView] = useState(false);
-  const [section7InView, setSection7InView] = useState(false);
-  const [section8InView, setSection8InView] = useState(false);
+  const [, setManifestoLight] = useState(false);
+  const [, setDiscoverTailLight] = useState(false);
+  const [, setSection4InView] = useState(false);
+  const [, setSection5InView] = useState(false);
+  const [, setSection6InView] = useState(false);
+  const [, setSection7InView] = useState(false);
+  const [, setSection8InView] = useState(false);
   const [showAllTours, setShowAllTours] = useState(
     () => typeof window !== 'undefined' && window.location.hash === '#tours'
   );
@@ -61,19 +59,11 @@ export default function App() {
     gsap.ticker.add(onTick);
     gsap.ticker.lagSmoothing(0);
 
-    let lastQuantized = -1;
     const st = ScrollTrigger.create({
       trigger: openingSectionRef.current,
       start: 'top top',
       end: 'bottom bottom',
       scrub: true,
-      onUpdate: (self) => {
-        const q = Math.round(self.progress * 200) / 200;
-        if (q !== lastQuantized) {
-          lastQuantized = q;
-          setOpeningProgress(self.progress);
-        }
-      },
     });
 
     ScrollTrigger.refresh();
@@ -132,25 +122,12 @@ export default function App() {
     }
   };
 
-  const navVisible = openingProgress > 0.92;
-  const lightNavbar =
-    manifestoLight ||
-    discoverTailLight ||
-    section4InView ||
-    section5InView ||
-    section6InView ||
-    section7InView ||
-    section8InView;
-
   if (showAllTours) {
     return <ExploreToursPage onBackHome={closeExploreAll} />;
   }
 
   return (
     <div className="relative min-h-screen bg-[#07080c] text-[#f4f1ea]">
-      {/* Minimal Navbar (adapts smoothly to dark sections & light cloud/paper sections) */}
-      <Navbar visible={navVisible} lightTheme={lightNavbar} onScrollTo={scrollToId} />
-
       {/* Vertical Scrollable Sections */}
       <main className="relative">
         {/* SECTION 1 (Experiment): Cabin-to-Sky Film Hero */}
@@ -166,6 +143,7 @@ export default function App() {
           revealProgress={1}
           onDiscoverClick={() => scrollToId('section-discover')}
           onReplayOpening={() => scrollToId('top')}
+          onScrollTo={scrollToId}
         />
 
         {/* SECTION 2 -> 3 INTERLUDE: Billowing White Cloud Surge + Our Promise Showcase */}

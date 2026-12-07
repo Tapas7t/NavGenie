@@ -1,16 +1,19 @@
 import { ArrowDown, ArrowUp, ArrowUpRight } from 'lucide-react';
 import { HeroBillboard3D } from './HeroBillboard3D';
+import { Navbar } from './Navbar';
 
 interface HeroSectionProps {
   revealProgress: number; // 0 -> 1 as Opening clouds part
   onDiscoverClick: () => void;
   onReplayOpening: () => void;
+  onScrollTo: (targetId: string) => void;
 }
 
 export function HeroSection({
   revealProgress,
   onDiscoverClick,
   onReplayOpening,
+  onScrollTo,
 }: HeroSectionProps) {
   const clamped = Math.max(0, Math.min(1, revealProgress));
   const contentTranslate = (1 - clamped) * 24;
@@ -19,10 +22,15 @@ export function HeroSection({
     <section
       id="section-hero"
       aria-label="NavGenie Hero"
-      className="relative z-10 -mt-[100vh] h-[205vh] w-full"
+      className="relative mt-0 h-[215vh] w-full"
     >
+      {/* Hero-Only Navbar (z-30 above RealCloudDeckBridge, scrolls away with HeroSection) */}
+      <div className="sticky top-0 z-30 -mb-[68px] px-6 pt-5 sm:px-10 sm:pt-6 pointer-events-none [&>*]:pointer-events-auto">
+        <Navbar onScrollTo={onScrollTo} />
+      </div>
+
       <div
-        className="sticky top-0 flex h-screen w-full flex-col justify-between overflow-hidden px-6 pt-24 pb-6 sm:px-12 sm:pt-28 sm:pb-8"
+        className="sticky top-0 z-10 flex h-screen w-full flex-col justify-between overflow-hidden px-6 pt-24 pb-6 sm:px-10 sm:pt-28 sm:pb-8"
         style={{
           opacity: clamped,
         }}
@@ -48,7 +56,7 @@ export function HeroSection({
           }}
         />
 
-        {/* Top Spacer (leaves Navbar & hillside ridge monument open) */}
+        {/* Top Spacer */}
         <div />
 
         {/* Foreground Bottom-Left Editorial Copy & CTAs */}
