@@ -893,11 +893,11 @@ void main() {
   float puff = billow * 0.72 + detail * 0.28;
 
   // Double-sided cloud bank: transparent at top (sky film) and bottom (Hero ridge),
-  // dense opaque cumulus band across the middle seam so the film edge never shows.
-  float topEdge = smoothstep(0.98, 0.66, vUv.y + (puff - 0.5) * 0.28);
-  float botEdge = smoothstep(0.02, 0.34, vUv.y - (puff - 0.5) * 0.32);
+  // 100% opaque across vUv.y = 0.34..0.66 so the film's bottom edge can never show.
+  float topEdge = smoothstep(0.98, 0.76, vUv.y + (puff - 0.5) * 0.18);
+  float botEdge = smoothstep(0.02, 0.30, vUv.y - (puff - 0.5) * 0.24);
   float band = topEdge * botEdge;
-  float alpha = clamp(band * (1.18 + 0.52 * puff), 0.0, 1.0);
+  float alpha = clamp(band * (1.35 + 0.45 * puff), 0.0, 1.0);
 
   // Upper clouds catch warm golden-hour peach matching the jet's sky;
   // lower clouds cool into misty Himalayan valley haze.
@@ -1081,7 +1081,6 @@ function CharterFilm() {
       const p = cur;
       const t = driveTime(p);
       timeRef.current = t;
-      const o = smooth(outro);
 
       // ——— seek, frame-aware ———
       if (woken && !v.paused) v.pause();
@@ -1099,7 +1098,7 @@ function CharterFilm() {
       const room = (g.fw - g.w) / 2;
       const pan = followCrop * clamp((0.5 - focusX(t)) * g.fw, -room, room);
       const settle = smooth(clamp((p - SETTLE_RANGE[0]) / (SETTLE_RANGE[1] - SETTLE_RANGE[0])));
-      const scale = (1 + SETTLE_SCALE * (1 - settle)) * (1 - 0.035 * o);
+      const scale = 1 + SETTLE_SCALE * (1 - settle);
       const shift = cropped ? MOBILE.x0 * g.fw : 0;
       const filmTransform = `translate3d(${(-g.fw / 2 + pan + shift).toFixed(1)}px, ${(-g.fh / 2).toFixed(1)}px, 0) scale(${scale.toFixed(4)})`;
       put(v, "transform", filmTransform);
@@ -1631,7 +1630,7 @@ export function CloudBridgeSection() {
     <div
       ref={secRef}
       aria-hidden="true"
-      className="pointer-events-none relative z-20 -mt-[38vh] -mb-[42vh] h-[102vh] w-full overflow-hidden"
+      className="pointer-events-none relative z-20 -mt-[45vh] -mb-[42vh] h-[108vh] w-full overflow-hidden"
     >
       <canvas ref={canvasRef} className="h-full w-full" />
     </div>
