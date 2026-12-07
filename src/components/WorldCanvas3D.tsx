@@ -88,6 +88,20 @@ vec2 toCoverUv(vec2 screenUv) {
   return uv;
 }
 
+// Contrast-Adaptive Sharpening (CAS) to restore 4K micro-contrast without edge ringing
+vec3 sampleCrisp(sampler2D tex, vec2 uv, vec2 texel, float sharpAmt) {
+  vec3 c = texture(tex, uv).rgb;
+  vec3 n = texture(tex, uv + vec2(0.0, texel.y)).rgb;
+  vec3 s = texture(tex, uv - vec2(0.0, texel.y)).rgb;
+  vec3 e = texture(tex, uv + vec2(texel.x, 0.0)).rgb;
+  vec3 w = texture(tex, uv - vec2(texel.x, 0.0)).rgb;
+  vec3 minC = min(c, min(min(n, s), min(e, w)));
+  vec3 maxC = max(c, max(max(n, s), max(e, w)));
+  vec3 amp = clamp(min(minC, 1.0 - maxC) / max(maxC, vec3(0.001)), 0.0, 1.0);
+  vec3 wgt = sqrt(amp) * (-0.16 * sharpAmt);
+  return clamp((c + (n + s + e + w) * wgt) / (1.0 + 4.0 * wgt), 0.0, 1.0);
+}
+
 // Superellipse distance to the aircraft oval window opening (1.0 = inner bezel edge)
 float windowOvalDist(vec2 uv) {
   vec2 d = (uv - vec2(0.495, 0.50)) / vec2(0.205, 0.365);
@@ -127,9 +141,10 @@ void main() {
 
   vec2 clampedUv = clamp(camUv, vec2(0.003), vec2(0.997));
 
-  // Smooth sub-frame crossfade across the 238 original 4K airplane frames
-  vec3 colA = texture(uFrameA, clampedUv).rgb;
-  vec3 colB = texture(uFrameB, clampedUv).rgb;
+  // Contrast-adaptive sharpened 4K frame sampling + tight crossfade
+  vec2 texel = vec2(1.0 / 3840.0, 1.0 / 2160.0);
+  vec3 colA = sampleCrisp(uFrameA, clampedUv, texel, 0.90);
+  vec3 colB = sampleCrisp(uFrameB, clampedUv, texel, 0.90);
   vec3 baseCol = mix(colA, colB, uFrameBlend);
 
   // Seamless warm beige cabin wall extension for portrait viewports (prevents edge-clamp streaks)
@@ -327,7 +342,7 @@ export function WorldCanvas3D({ openingProgressRef }: WorldCanvas3DProps) {
       gl.bindTexture(gl.TEXTURE_2D, tex);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       return tex;
     };
@@ -466,19 +481,19 @@ export function WorldCanvas3D({ openingProgressRef }: WorldCanvas3DProps) {
 
       const idleSeconds = (now - lastMoveTime) / 1000;
 
-      // Phase 1 (0..0.10): Initial cabin reveal
+      // Phase 1 (0..0.10): Initial cabin reveal (first 4K frame crisp at 1.02x)
       // Phase 2-4 (0.06..0.64): Camera approach + 238-frame aerial flight sequence
-      // Phase 5 (0.58..0.82): Window expansion through oval frame into full-screen valley
-      // Phase 6 (0.76..1.0): Hero reveal via volumetric cloud parting
+      // Phase 5 (0.58..0.82): Balanced window expansion (caps zoom to preserve 4K detail)
+      // Phase 6 (0.70..1.0): Smooth Hero reveal via volumetric cloud parting
       const flightProgress = smoothstep(0.06, 0.66, smoothOpenP);
       const approachZoom = smoothstep(0.0, 0.58, smoothOpenP);
       const expandZoom = smoothstep(0.58, 0.82, smoothOpenP);
-      const diveProgress = smoothstep(0.76, 1.0, smoothOpenP);
+      const diveProgress = smoothstep(0.70, 1.0, smoothOpenP);
 
       const framePos = flightProgress * (TOTAL_FRAMES - 1);
       const rawA = Math.floor(framePos);
       const rawB = Math.min(TOTAL_FRAMES - 1, rawA + 1);
-      const frameBlend = smoothstep(0.2, 0.8, framePos - rawA);
+      const frameBlend = smoothstep(0.38, 0.62, framePos - rawA);
 
       syncWindow(rawA);
 
@@ -492,12 +507,14 @@ export function WorldCanvas3D({ openingProgressRef }: WorldCanvas3DProps) {
           gl.activeTexture(gl.TEXTURE0);
           gl.bindTexture(gl.TEXTURE_2D, texA);
           gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bmpA);
+          gl.generateMipmap(gl.TEXTURE_2D);
           lastUploadedA = idxA;
         }
         if (texB && bmpB && idxB !== lastUploadedB) {
           gl.activeTexture(gl.TEXTURE1);
           gl.bindTexture(gl.TEXTURE_2D, texB);
           gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bmpB);
+          gl.generateMipmap(gl.TEXTURE_2D);
           lastUploadedB = idxB;
         }
       }
@@ -508,11 +525,11 @@ export function WorldCanvas3D({ openingProgressRef }: WorldCanvas3DProps) {
           : cursorPresence * (idleSeconds > 5.0 ? 0.3 : 1.0) * (1 - diveProgress);
       smoothActive += (desiredActive - smoothActive) * (1 - Math.exp(-dt * 6.5));
 
-      // Responsive base scale so portrait screens frame the entire oval window cleanly without distortion
+      // Responsive base scale: keeps 0% crisp & caps Phase 5 zoom (~2.42x) to preserve 4K detail
       const screenAspect = width / Math.max(1, height);
-      const portraitFit = mix(1.04, 0.58, smoothstep(1.05, 0.45, screenAspect));
-      const expandTarget = mix(2.95, 3.65, smoothstep(1.05, 0.45, screenAspect));
-      const zoom = portraitFit + approachZoom * 0.34 + expandZoom * (expandTarget - portraitFit - 0.34);
+      const portraitFit = mix(1.02, 0.58, smoothstep(1.05, 0.45, screenAspect));
+      const expandTarget = mix(2.42, 3.10, smoothstep(1.05, 0.45, screenAspect));
+      const zoom = portraitFit + approachZoom * 0.28 + expandZoom * (expandTarget - portraitFit - 0.28);
 
       const camShiftX = rm
         ? 0
