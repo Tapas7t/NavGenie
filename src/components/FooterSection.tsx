@@ -217,9 +217,9 @@ export function FooterSection({ onScrollTo, onExploreAll }: FooterSectionProps) 
           ease: 'power1.in',
           scrollTrigger: {
             trigger: el,
-            start: '38% top',
-            end: '62% top',
-            scrub: 0.7,
+            start: '34% top',
+            end: '52% top',
+            scrub: 0.6,
           },
         });
       }
@@ -234,7 +234,7 @@ export function FooterSection({ onScrollTo, onExploreAll }: FooterSectionProps) 
             ease: 'power2.out',
             scrollTrigger: {
               trigger: el,
-              start: '44% top',
+              start: '50% top',
               end: '82% bottom',
               scrub: 0.75,
             },
@@ -274,13 +274,9 @@ export function FooterSection({ onScrollTo, onExploreAll }: FooterSectionProps) 
           className="absolute inset-0 h-full w-full object-cover"
         />
 
-        {/* Atmospheric Gradient Scrims for Crisp Movie-Credit Readability */}
+        {/* Light Bottom Gradient Scrim only so full-screen video stays vibrant */}
         <div
-          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#07080c]/30 via-[#07080c]/45 to-[#07080c]/92"
-          aria-hidden="true"
-        />
-        <div
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_32%,rgba(7,8,12,0.72)_100%)]"
+          className="pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent via-[#07080c]/20 to-[#07080c]/72"
           aria-hidden="true"
         />
 
@@ -313,12 +309,12 @@ export function FooterSection({ onScrollTo, onExploreAll }: FooterSectionProps) 
           </h2>
         </div>
 
-        {/* Movie-Credits Footer Panel (glides up as you scroll deeper and locks cleanly at bottom) */}
+        {/* Movie-Credits Transparent Footer Overlay (full-screen video visible behind) */}
         <div
           ref={creditsRef}
-          className="relative z-30 flex h-full w-full flex-col justify-end px-4 pb-5 pt-20 sm:px-12 sm:pb-8 sm:pt-24 lg:px-16"
+          className="relative z-30 flex h-full w-full flex-col justify-end px-5 pb-6 pt-20 sm:px-12 sm:pb-10 sm:pt-24 lg:px-16"
         >
-          <div className="mx-auto w-full max-w-[1360px] max-h-[calc(100vh-100px)] overflow-y-auto lg:overflow-visible rounded-[24px] sm:rounded-[28px] border border-white/14 bg-[#07080c]/72 p-5 sm:p-10 backdrop-blur-xl shadow-[0_32px_90px_rgba(0,0,0,0.55)]">
+          <div className="mx-auto w-full max-w-[1360px] max-h-[calc(100vh-100px)] overflow-y-auto lg:overflow-visible [text-shadow:0_2px_14px_rgba(0,0,0,0.65)]">
             <div className="grid grid-cols-1 gap-6 sm:gap-10 lg:grid-cols-12">
               {/* Brand + Newsletter */}
               <div className="lg:col-span-5 flex flex-col justify-between gap-4 sm:gap-6">
