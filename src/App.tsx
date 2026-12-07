@@ -13,6 +13,7 @@ import { JourneyPlanSection } from './components/JourneyPlanSection';
 import { JourneyNumbersSection } from './components/JourneyNumbersSection';
 import { ClientStoriesSection } from './components/ClientStoriesSection';
 import { WaitingForYouSection } from './components/WaitingForYouSection';
+import { FooterSection } from './components/FooterSection';
 import { ExploreToursPage } from './components/ExploreToursPage';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -114,8 +115,8 @@ export default function App() {
       const heroLandY = Math.max(
         0,
         openingSectionRef.current.offsetTop +
-          openingSectionRef.current.offsetHeight -
-          window.innerHeight
+        openingSectionRef.current.offsetHeight -
+        window.innerHeight
       );
       if (lenisRef.current) lenisRef.current.scrollTo(heroLandY, { duration: 1.5 });
       else window.scrollTo({ top: heroLandY, behavior: 'smooth' });
@@ -200,22 +201,11 @@ export default function App() {
           onActiveChange={setSection8InView}
         />
 
-        {/* FOOTER Placeholder */}
-        <section
-          id="section-footer"
-          aria-label="Footer Placeholder"
-          className="relative z-30 flex min-h-[45vh] flex-col items-center justify-center border-t border-white/10 bg-[#07080c] px-6 text-center"
-        >
-          <span className="font-mono-coord rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-[11px] uppercase tracking-[0.22em] text-[#f39419]">
-            Footer · Next Up
-          </span>
-          <h3 className="font-display mt-4 text-3xl sm:text-4xl text-white">
-            NavGenie Footer
-          </h3>
-          <p className="mt-2 max-w-md text-sm text-white/60">
-            With &ldquo;Every Corner of India is Waiting For You&rdquo; live above, we&apos;ll build the footer right here next.
-          </p>
-        </section>
+        {/* SECTION 9: Volumetric Cloud + Full-Bleed India Reel + Movie Credits Footer */}
+        <FooterSection
+          onScrollTo={scrollToId}
+          onExploreAll={openExploreAll}
+        />
       </main>
     </div>
   );
