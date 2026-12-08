@@ -106,7 +106,7 @@ export function HeroSection({
           <div className="inline-flex items-center gap-2.5 rounded-full border border-white/15 bg-black/35 backdrop-blur-md px-3.5 py-1.5">
             <span className="h-1.5 w-1.5 rounded-full bg-[#f39419]" />
             <span className="font-mono-coord text-[10px] uppercase tracking-[0.22em] text-white/85">
-              02 // India Spatial Travel
+              India Spatial Travel
             </span>
           </div>
 
@@ -128,10 +128,10 @@ export function HeroSection({
             <button
               type="button"
               onClick={onDiscoverClick}
-              className="group inline-flex items-center gap-3 rounded-full bg-[#f4f1ea] pl-6 pr-2 py-2 text-sm font-medium text-[#07080c] hover:bg-[#f39419] hover:text-white transition-colors cursor-pointer shadow-lg"
+              className="group inline-flex items-center gap-3 rounded-full bg-gradient-to-b from-[#fbf9f5] to-[#e9e2d4] pl-6 pr-2 py-2 text-sm font-medium text-[#07080c] shadow-[0_14px_34px_-6px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.95),inset_0_-2px_4px_rgba(0,0,0,0.12)] hover:-translate-y-0.5 hover:from-[#f6a53a] hover:to-[#e07e0e] hover:text-white active:translate-y-0 transition-all duration-200 cursor-pointer"
             >
               <span>Discover India</span>
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#07080c] text-white transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#07080c] text-white shadow-[inset_0_1px_1px_rgba(255,255,255,0.22),0_4px_10px_rgba(0,0,0,0.4)] transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
                 <ArrowUpRight className="h-4 w-4" />
               </span>
             </button>
@@ -139,7 +139,7 @@ export function HeroSection({
             <button
               type="button"
               onClick={onReplayOpening}
-              className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-black/35 backdrop-blur-md px-5 py-3 text-xs font-medium text-white/90 hover:bg-white/15 hover:text-white transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-gradient-to-b from-white/14 to-black/45 backdrop-blur-md px-5 py-3 text-xs font-medium text-white/95 shadow-[0_12px_28px_-6px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.28)] hover:-translate-y-0.5 hover:from-white/22 hover:text-white active:translate-y-0 transition-all duration-200 cursor-pointer"
             >
               <ArrowUp className="h-3.5 w-3.5" />
               <span>Replay Portal</span>
@@ -159,7 +159,7 @@ export function HeroSection({
             onClick={onDiscoverClick}
             className="inline-flex items-center gap-2 text-white/80 hover:text-[#f39419] transition-colors cursor-pointer self-start sm:self-auto"
           >
-            <span>03 // Discover Map</span>
+            <span>Discover Map</span>
             <ArrowDown className="h-3.5 w-3.5" />
           </button>
         </div>

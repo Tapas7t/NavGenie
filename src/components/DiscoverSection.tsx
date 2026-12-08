@@ -367,7 +367,7 @@ export function DiscoverSection({ onLightZoneChange }: DiscoverSectionProps) {
             <div className="inline-flex items-center gap-2.5 rounded-full border border-white/25 bg-black/30 backdrop-blur-md px-5 py-2 mb-6">
               <span className="h-1.5 w-1.5 rounded-full bg-[#f39419]" />
               <span className="font-mono-coord text-[11px] uppercase tracking-[0.28em] text-[#f4f1ea]">
-                03 // INDIA EXPEDITIONS
+                INDIA EXPEDITIONS
               </span>
             </div>
 
@@ -620,7 +620,7 @@ export function DiscoverSection({ onLightZoneChange }: DiscoverSectionProps) {
                 ref={lusionFooterRef}
                 className="relative z-20 mx-auto w-full max-w-[1380px] flex items-center justify-between pt-3 font-mono-coord text-[10px] uppercase tracking-[0.22em] text-[#14161a]/65"
               >
-                <span className="hidden sm:inline">+ &nbsp; 04 // FEATURED INDIA TOURS</span>
+                <span className="hidden sm:inline">+ &nbsp; FEATURED INDIA TOURS</span>
                 <span className="inline-flex items-center gap-1.5 text-[#b45309] font-medium">
                   <span>▶▶▶</span>
                   <span>4K AERIAL REEL</span>
@@ -703,7 +703,7 @@ export function DiscoverSection({ onLightZoneChange }: DiscoverSectionProps) {
             }}
           />
           <div className="relative z-10 font-mono-coord text-[10px] uppercase tracking-[0.24em] text-white/75">
-            04 // FEATURED INDIA TOURS
+            FEATURED INDIA TOURS
           </div>
           <div className="relative z-10 text-center my-auto">
             <h2

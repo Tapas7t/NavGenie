@@ -56,7 +56,7 @@ export function Navbar({ onScrollTo }: NavbarProps) {
             aria-label={open ? 'Close navigation menu' : 'Open navigation menu'}
             className="group inline-flex items-center gap-2.5 text-sm font-medium text-white cursor-pointer"
           >
-            <span className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-white text-[#111318] shadow-md transition-transform duration-300 group-hover:scale-105">
+            <span className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-full bg-gradient-to-b from-white to-[#eae6df] text-[#111318] shadow-[0_10px_24px_-4px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.95),inset_0_-2px_4px_rgba(0,0,0,0.12)] transition-transform duration-300 group-hover:scale-105">
               <span
                 className={`grid grid-cols-2 gap-[3.5px] transition-transform duration-300 ${
                   open ? 'rotate-45' : ''
@@ -91,7 +91,7 @@ export function Navbar({ onScrollTo }: NavbarProps) {
           <button
             type="button"
             onClick={() => handleJump('section-discover')}
-            className="inline-flex items-center gap-2 sm:gap-2.5 rounded-full bg-white pl-3 pr-1 py-1 sm:pl-4 sm:pr-1.5 sm:py-1.5 text-[11px] sm:text-[13px] font-medium text-[#111318] shadow-md transition-transform hover:scale-[1.02] cursor-pointer"
+            className="inline-flex items-center gap-2 sm:gap-2.5 rounded-full bg-gradient-to-b from-white to-[#ede8e0] pl-3 pr-1 py-1 sm:pl-4 sm:pr-1.5 sm:py-1.5 text-[11px] sm:text-[13px] font-medium text-[#111318] shadow-[0_12px_28px_-6px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.95),inset_0_-2px_4px_rgba(0,0,0,0.1)] transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
           >
             <span>Plan a Trip</span>
             <span className="flex h-6 w-6 sm:h-7 sm:w-7 items-center justify-center rounded-full bg-[#f5e3e8] text-[#111318]">
