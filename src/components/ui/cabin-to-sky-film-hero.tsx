@@ -1725,7 +1725,7 @@ const CSS = `
   --top: clamp(20px, 3.2svh, 34px);
   --toolbar: calc(100lvh - 100svh); /* iOS: part of the stage under the toolbar */
 
-  font-family: "Hanken Grotesk", system-ui, sans-serif;
+  font-family: "Space Grotesk", "Urbanist", system-ui, sans-serif;
   /* Spacing is set against the browser default, not a reset's 1.5. */
   line-height: normal;
   color: var(--air-ink);
@@ -2082,14 +2082,14 @@ const CSS = `
   }
 }
 
-/* One accent word per headline: Instrument Serif italic. */
+/* One accent word per headline: Cormorant Garamond italic (matches HeroSection). */
 .ctsf .accent {
-  font-family: "Instrument Serif", Georgia, serif;
+  font-family: "Cormorant Garamond", Georgia, serif;
   font-style: italic;
-  font-weight: 400;
-  font-size: 1.1em;
+  font-weight: 500;
+  font-size: 1.18em;
   line-height: 0.9;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
 }
 `;
 
