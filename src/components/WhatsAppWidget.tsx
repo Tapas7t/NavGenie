@@ -111,18 +111,25 @@ export function WhatsAppWidget({ visible }: WhatsAppWidgetProps) {
         </div>
       )}
 
-      {/* Floating Toggle Button */}
+      {/* Floating WhatsApp Logo Toggle Button */}
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-label={open ? 'Close WhatsApp concierge' : 'Chat on WhatsApp'}
-        className="group inline-flex items-center gap-2.5 rounded-full border border-white/18 bg-gradient-to-b from-[#171b24]/95 to-[#0b0e14]/95 pl-3 pr-4 py-2.5 text-xs font-medium text-white shadow-[0_14px_34px_-6px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.22)] backdrop-blur-xl hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 cursor-pointer"
+        className="group flex h-13 w-13 items-center justify-center rounded-full border border-white/25 bg-gradient-to-b from-[#2ee574] to-[#1ab855] text-white shadow-[0_14px_34px_-6px_rgba(37,211,102,0.55),inset_0_1px_0_rgba(255,255,255,0.5),inset_0_-2px_5px_rgba(0,0,0,0.18)] hover:-translate-y-0.5 hover:scale-105 active:translate-y-0 transition-all duration-200 cursor-pointer"
       >
-        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-b from-[#2be06f] to-[#1eb857] text-[#06180d] shadow-[inset_0_1px_0_rgba(255,255,255,0.45)]">
-          {open ? <X className="h-3.5 w-3.5" /> : <MessageCircle className="h-3.5 w-3.5 fill-current" />}
-        </span>
-        <span className="hidden sm:inline tracking-[-0.01em] text-white/95">WhatsApp</span>
+        {open ? (
+          <X className="h-5 w-5 text-white" />
+        ) : (
+          <svg
+            viewBox="0 0 32 32"
+            className="h-7 w-7 fill-current drop-shadow-[0_1px_2px_rgba(0,0,0,0.25)]"
+            aria-hidden="true"
+          >
+            <path d="M16.01 3.2C8.95 3.2 3.21 8.94 3.21 16c0 2.26.6 4.46 1.72 6.4L3.1 29.08l6.85-1.8a12.74 12.74 0 0 0 6.06 1.54h.01c7.06 0 12.8-5.74 12.8-12.8 0-3.42-1.33-6.64-3.75-9.06A12.71 12.71 0 0 0 16.01 3.2Zm0 23.45h-.01a10.6 10.6 0 0 1-5.4-1.48l-.39-.23-4.06 1.07 1.08-3.96-.25-.41a10.6 10.6 0 0 1-1.62-5.64c0-5.86 4.77-10.63 10.65-10.63 2.84 0 5.51 1.11 7.52 3.12a10.56 10.56 0 0 1 3.11 7.51c0 5.87-4.77 10.65-10.63 10.65Zm5.84-7.97c-.32-.16-1.89-.93-2.18-1.04-.29-.11-.51-.16-.72.16-.21.32-.83 1.04-1.01 1.25-.19.21-.37.24-.69.08-.32-.16-1.35-.5-2.57-1.59-.95-.85-1.59-1.89-1.78-2.21-.19-.32-.02-.49.14-.65.14-.14.32-.37.48-.56.16-.19.21-.32.32-.53.11-.21.05-.4-.03-.56-.08-.16-.72-1.73-.99-2.37-.26-.62-.52-.54-.72-.55h-.61c-.21 0-.56.08-.85.4-.29.32-1.12 1.09-1.12 2.66s1.15 3.09 1.31 3.3c.16.21 2.26 3.45 5.47 4.84.76.33 1.36.53 1.82.67.77.24 1.46.21 2.01.13.61-.09 1.89-.77 2.16-1.52.27-.75.27-1.39.19-1.52-.08-.13-.29-.21-.61-.37Z" />
+          </svg>
+        )}
       </button>
     </div>
   );
