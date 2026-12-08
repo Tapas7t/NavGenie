@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, ArrowUpRight, Sparkles } from 'lucide-react';
+import { ArrowUpRight, Sparkles } from 'lucide-react';
 import { HeroBillboard3D } from './HeroBillboard3D';
 import { Navbar } from './Navbar';
 
@@ -13,7 +13,6 @@ interface HeroSectionProps {
 export function HeroSection({
   revealProgress,
   onDiscoverClick,
-  onReplayOpening,
   onScrollTo,
 }: HeroSectionProps) {
   const sectionRef = useRef<HTMLElement>(null);
@@ -171,32 +170,8 @@ export function HeroSection({
           </div>
         </div>
 
-        {/* Bottom Metadata & Replay Bar */}
-        <div className="relative z-10 flex flex-col gap-2.5 sm:flex-row sm:items-end sm:justify-between border-t border-white/15 pt-4 text-[10px] sm:text-[11px] font-mono-coord uppercase tracking-[0.18em] text-white/65">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-            <span className="text-white/90">Featured Terrains</span>
-            <span>Ladakh · Spiti · Jaipur · Hampi · Kerala · Meghalaya</span>
-          </div>
-
-          <div className="flex items-center gap-5 self-start sm:self-auto">
-            <button
-              type="button"
-              onClick={onReplayOpening}
-              className="inline-flex items-center gap-1.5 text-white/75 hover:text-white transition-colors cursor-pointer"
-            >
-              <ArrowUp className="h-3.5 w-3.5" />
-              <span>Replay Flight</span>
-            </button>
-            <button
-              type="button"
-              onClick={onDiscoverClick}
-              className="inline-flex items-center gap-1.5 text-white/85 hover:text-[#f39419] transition-colors cursor-pointer"
-            >
-              <span>Discover Map</span>
-              <ArrowDown className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        </div>
+        {/* Bottom Spacer (clean full-bleed ridge with zero bottom bar or line) */}
+        <div />
       </div>
     </section>
   );
