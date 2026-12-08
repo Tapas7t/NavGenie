@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, Sparkles } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import { HeroBillboard3D } from './HeroBillboard3D';
 import { Navbar } from './Navbar';
 
@@ -124,9 +124,9 @@ export function HeroSection({
             style={animStyle(0)}
             className="inline-flex items-center gap-2 rounded-full bg-[#fbf2d8] px-4 py-1.5 text-[11px] font-medium tracking-[0.01em] text-[#2a2216] shadow-[0_8px_24px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.9)]"
           >
-            <Sparkles className="h-3 w-3 text-[#d97b29]" />
+            <span aria-hidden="true" className="text-[12px] leading-none">🌸</span>
             <span>Curated India Journeys</span>
-            <Sparkles className="h-3 w-3 text-[#d97b29]" />
+            <span aria-hidden="true" className="text-[12px] leading-none">🌸</span>
           </div>
 
           {/* Two-Line Editorial Headline */}

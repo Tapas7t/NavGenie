@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ArrowUpRight, Sparkles } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import ArcCardCarousel, { type ArcCardItem } from '@/components/ui/arc-card-carousel';
 import { formatInr, INDIA_TOURS, IndiaTour } from '../data/tours';
 import { CausticsBackground } from './CausticsBackground';
@@ -89,11 +89,11 @@ export function FeaturedToursSection({
       {/* Editorial Header Row */}
       <div className="relative z-10 mx-auto max-w-[1360px] px-6 sm:px-12 lg:px-16 pb-6 sm:pb-10">
         <div className="inline-flex items-center gap-2 rounded-full border border-[#14161a]/12 bg-white px-4 py-1.5 shadow-[0_2px_10px_rgba(0,0,0,0.03)] mb-5">
-          <Sparkles className="h-3.5 w-3.5 text-[#f39419]" strokeWidth={1.8} />
+          <span aria-hidden="true" className="text-[13px] leading-none">🧭</span>
           <span className="font-s3-sans text-xs font-medium text-[#14161a]/80">
             Featured Tours
           </span>
-          <Sparkles className="h-3.5 w-3.5 text-[#f39419]" strokeWidth={1.8} />
+          <span aria-hidden="true" className="text-[13px] leading-none">🏔️</span>
         </div>
 
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">

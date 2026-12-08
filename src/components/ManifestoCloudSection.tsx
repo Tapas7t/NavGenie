@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { BookOpen, Compass, Globe, Plane, ShieldCheck, Sparkles } from 'lucide-react';
+import { BookOpen, Compass, Globe, Plane, ShieldCheck } from 'lucide-react';
 
 interface ManifestoCloudSectionProps {
   onLightZoneChange?: (light: boolean) => void;
@@ -295,11 +295,11 @@ export function ManifestoCloudSection({ onLightZoneChange }: ManifestoCloudSecti
         {/* Center Statement */}
         <div className="relative z-20 mx-auto max-w-[880px] text-center">
           <div className="inline-flex items-center gap-2 rounded-full border border-[#14161a]/12 bg-white px-4 py-1.5 shadow-[0_2px_12px_rgba(0,0,0,0.03)] mb-6">
-            <Sparkles className="h-3.5 w-3.5 text-[#f39419]" strokeWidth={1.8} />
+            <span aria-hidden="true" className="text-[13px] leading-none">🪷</span>
             <span className="font-s3-sans text-xs sm:text-[13px] font-medium tracking-[0.01em] text-[#14161a]/80">
               Our Promise to You
             </span>
-            <Sparkles className="h-3.5 w-3.5 text-[#f39419]" strokeWidth={1.8} />
+            <span aria-hidden="true" className="text-[13px] leading-none">🪷</span>
           </div>
 
           <h2
