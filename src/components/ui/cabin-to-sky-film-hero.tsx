@@ -960,7 +960,7 @@ function CharterFilm() {
         created = URL.createObjectURL(blob);
         setBlobUrl(created);
       })
-      .catch(() => {});
+      .catch(() => { });
     return () => {
       cancelled = true;
       if (created) URL.revokeObjectURL(created);
@@ -1672,7 +1672,7 @@ export function RealCloudDeckBridge() {
     <div
       ref={wrapRef}
       aria-hidden="true"
-      className="pointer-events-none relative z-20 -mt-[48vh] -mb-[42vh] h-[112vh] w-full overflow-hidden"
+      className="pointer-events-none relative z-20 -mt-[38vh] -mb-[24vh] h-[72vh] w-full overflow-hidden"
       style={{
         maskImage:
           "linear-gradient(to bottom, transparent 0%, black 34%, black 66%, transparent 100%)",
@@ -1748,7 +1748,7 @@ const CSS = `
 /* ——— run & stage ——— */
 
 .ctsf .air-run {
-  --outro: 60svh; /* after the held frame: space before CloudBridgeSection */
+  --outro: 24svh; /* compact held frame before RealCloudDeckBridge */
   position: relative;
   height: calc(520svh + var(--outro));
 }

@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpRight } from 'lucide-react';
 import { HeroBillboard3D } from './HeroBillboard3D';
 import { Navbar } from './Navbar';
@@ -15,18 +16,54 @@ export function HeroSection({
   onReplayOpening,
   onScrollTo,
 }: HeroSectionProps) {
+  const sectionRef = useRef<HTMLElement>(null);
+  const [navVisible, setNavVisible] = useState(false);
+
+  useEffect(() => {
+    let rafId = 0;
+    const sync = () => {
+      rafId = 0;
+      const el = sectionRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      // Only show Navbar once Hero reaches the top of the viewport (never mid-cloud)
+      const show = rect.top <= 36 && rect.bottom > 120;
+      setNavVisible((prev) => (prev === show ? prev : show));
+    };
+    const onScroll = () => {
+      if (!rafId) rafId = requestAnimationFrame(sync);
+    };
+    sync();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, []);
+
   const clamped = Math.max(0, Math.min(1, revealProgress));
   const contentTranslate = (1 - clamped) * 24;
 
   return (
     <section
+      ref={sectionRef}
       id="section-hero"
       aria-label="NavGenie Hero"
       className="relative mt-0 h-[215vh] w-full"
     >
-      {/* Hero-Only Navbar (z-30 above RealCloudDeckBridge, scrolls away with HeroSection) */}
-      <div className="sticky top-0 z-30 -mb-[68px] px-6 pt-5 sm:px-10 sm:pt-6 pointer-events-none [&>*]:pointer-events-auto">
-        <Navbar onScrollTo={onScrollTo} />
+      {/* Hero-Only Navbar (appears only once Hero settles at top of viewport) */}
+      <div
+        className="sticky top-0 z-30 -mb-[68px] px-6 pt-5 sm:px-10 sm:pt-6 transition-all duration-300 pointer-events-none"
+        style={{
+          opacity: navVisible ? 1 : 0,
+          transform: navVisible ? 'translateY(0)' : 'translateY(-10px)',
+        }}
+      >
+        <div className={navVisible ? 'pointer-events-auto' : 'pointer-events-none'}>
+          <Navbar onScrollTo={onScrollTo} />
+        </div>
       </div>
 
       <div
