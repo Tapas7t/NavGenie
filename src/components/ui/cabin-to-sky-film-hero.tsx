@@ -1750,7 +1750,7 @@ const CSS = `
 .ctsf .air-run {
   --outro: 24svh; /* compact held frame before RealCloudDeckBridge */
   position: relative;
-  height: calc(520svh + var(--outro));
+  height: calc(430svh + var(--outro));
 }
 
 .ctsf .air-outro {

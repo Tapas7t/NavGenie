@@ -302,7 +302,7 @@ export function DiscoverSection({ onLightZoneChange }: DiscoverSectionProps) {
       ref={sectionRef}
       id="section-discover"
       aria-label="Discover Adventures That Fit You"
-      className="relative z-30 bg-[#f4f5f8] md:h-[630vh]"
+      className="relative z-30 bg-[#f4f5f8] md:h-[460vh]"
     >
       {/* ─── DESKTOP PINNED 3-BEAT STAGE (Direct-DOM 60fps Scroll) ─── */}
       <div

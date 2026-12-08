@@ -51,7 +51,7 @@ export function HeroSection({
       ref={sectionRef}
       id="section-hero"
       aria-label="NavGenie Hero"
-      className="relative mt-0 h-[215vh] w-full"
+      className="relative mt-0 h-[200vh] w-full"
     >
       {/* Hero-Only Navbar (appears only once Hero settles at top of viewport) */}
       <div

@@ -53,11 +53,55 @@ export default function App() {
     lenisRef.current = lenis;
     lenis.on('scroll', ScrollTrigger.update);
 
+    const sectionIds = [
+      'section-hero',
+      'section-manifesto',
+      'section-discover',
+      'section-routes',
+      'section-itinerary',
+      'section-numbers',
+      'section-stories',
+      'section-waiting',
+      'section-footer',
+    ];
+
     const onTick = (time: number) => {
+      const y = window.scrollY;
+      const vh = window.innerHeight || 900;
+      let minDist = Infinity;
+      for (const id of sectionIds) {
+        const el = document.getElementById(id);
+        if (!el) continue;
+        const arrivalY =
+          id === 'section-manifesto' ? el.offsetTop + Math.round(vh * 0.44) : el.offsetTop;
+        const d = Math.abs(arrivalY - y);
+        if (d < minDist) minDist = d;
+      }
+      // Smooth boundary damping within ±200px of entering a new section
+      const t = Math.max(0, Math.min(1, 1 - minDist / 200));
+      const prox = t * t * (3 - 2 * t);
+      lenis.options.wheelMultiplier = 0.96 - prox * 0.48;
+      lenis.options.lerp = 0.105 - prox * 0.05;
+
       lenis.raf(time * 1000);
     };
     gsap.ticker.add(onTick);
     gsap.ticker.lagSmoothing(0);
+
+    // Coordinated visual arrival cues for middle editorial sections
+    const revealEls = Array.from(document.querySelectorAll<HTMLElement>('[data-section-reveal]'));
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-entered');
+            io.unobserve(entry.target);
+          }
+        }
+      },
+      { threshold: 0.06, rootMargin: '0px 0px -4% 0px' }
+    );
+    for (const el of revealEls) io.observe(el);
 
     const st = ScrollTrigger.create({
       trigger: openingSectionRef.current,
@@ -69,6 +113,7 @@ export default function App() {
     ScrollTrigger.refresh();
 
     return () => {
+      io.disconnect();
       st.kill();
       gsap.ticker.remove(onTick);
       lenis.destroy();
@@ -153,25 +198,33 @@ export default function App() {
         <DiscoverSection onLightZoneChange={setDiscoverTailLight} />
 
         {/* SECTION 4: Featured India Tours Grid + Explore More Tours Entry */}
-        <FeaturedToursSection
-          onExploreAll={openExploreAll}
-          onActiveChange={setSection4InView}
-        />
+        <div data-section-reveal className="section-enter">
+          <FeaturedToursSection
+            onExploreAll={openExploreAll}
+            onActiveChange={setSection4InView}
+          />
+        </div>
 
         {/* SECTION 5: How We Plan Your Journey (Frosted Dossier Interactive Lookbook) */}
         <JourneyPlanSection onActiveChange={setSection5InView} />
 
         {/* SECTION 6: Our Journey In Numbers */}
-        <JourneyNumbersSection onActiveChange={setSection6InView} />
+        <div data-section-reveal className="section-enter">
+          <JourneyNumbersSection onActiveChange={setSection6InView} />
+        </div>
 
         {/* SECTION 7: Client Stories + Vertical Testimonial Marquee */}
-        <ClientStoriesSection onActiveChange={setSection7InView} />
+        <div data-section-reveal className="section-enter">
+          <ClientStoriesSection onActiveChange={setSection7InView} />
+        </div>
 
         {/* SECTION 8: Every Corner of India is Waiting For You */}
-        <WaitingForYouSection
-          onStartPlanning={() => scrollToId('section-tours')}
-          onActiveChange={setSection8InView}
-        />
+        <div data-section-reveal className="section-enter">
+          <WaitingForYouSection
+            onStartPlanning={() => scrollToId('section-tours')}
+            onActiveChange={setSection8InView}
+          />
+        </div>
 
         {/* SECTION 9: Volumetric Cloud + Full-Bleed India Reel + Movie Credits Footer */}
         <FooterSection
