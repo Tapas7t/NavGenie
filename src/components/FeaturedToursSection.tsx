@@ -164,13 +164,12 @@ export function FeaturedToursSection({
               <button
                 type="button"
                 onClick={onExploreAll}
-                className="group inline-flex items-center gap-2 rounded-full bg-gradient-to-b from-[#1f242e] to-[#0c0e14] pl-4 pr-3 py-2 font-s3-sans text-xs sm:text-sm font-semibold text-white shadow-[0_14px_30px_-6px_rgba(13,17,24,0.42),inset_0_1px_0_rgba(255,255,255,0.22)] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 cursor-pointer"
+                className="group inline-flex items-center gap-3 rounded-full bg-[#14161a] pl-5 pr-1.5 py-1.5 font-s3-sans text-xs sm:text-sm font-medium text-white shadow-[0_12px_28px_rgba(13,17,24,0.22)] hover:bg-[#f39419] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 cursor-pointer"
               >
-                <span>Explore More Tours</span>
-                <span className="rounded-full bg-[#f39419] px-2 py-0.5 text-[10.5px] font-bold text-[#14161a]">
-                  {INDIA_TOURS.length}+
+                <span>View All Tours</span>
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white text-[#14161a] transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
+                  <ArrowUpRight className="h-3.5 w-3.5" />
                 </span>
-                <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </button>
             </div>
           );
