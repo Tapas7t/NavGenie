@@ -1318,49 +1318,49 @@ function CharterFilm() {
 
         <div className="air-copy">
           <div className="air-beat air-cold" data-beat="cold">
-            <Label text="NavGenie" />
+            <Label text="India Spatial Travel" />
             <h1 className="air-head air-head--cold">
               <span data-l>
-                <Split text="A different" />
+                <Split text="Every journey" />
               </span>
               <span data-l>
-                <Split text="point of view." />
+                <Split text="begins *above.*" />
               </span>
             </h1>
           </div>
 
           <div className="air-beat air-inside" data-beat="inside">
-            <Label text="Inside" />
+            <Label text="Above the clouds" />
           </div>
 
           <div className="air-beat air-distance" data-beat="distance">
-            <Label text="Distance" />
+            <Label text="Perspective" />
             <h2 className="air-head air-head--big">
               <span data-l data-rise>
-                Distance
+                Leave the
               </span>
               <span data-l data-rise>
-                changes
+                ordinary
               </span>
               <span data-l data-rise>
-                everything.
+                behind.
               </span>
             </h2>
           </div>
 
           <div className="air-beat air-final" data-beat="final">
-            <Label text="NavGenie" />
+            <Label text="Descending to India" />
             <h2 className="air-head air-head--big">
               <span data-l data-delay="1">
-                <Split text="The world looks" />
+                <Split text="From Himalayan mist" />
               </span>
               <span data-l data-delay="2">
-                <Split text="different" /> <br className="air-mbr" />
-                <Split text="from *here.*" />
+                <Split text="to golden" /> <br className="air-mbr" />
+                <Split text="*shores.*" />
               </span>
             </h2>
             <p className="air-note" data-l data-delay="5">
-              <Split text="Bespoke India journeys. Beyond the ordinary." />
+              <Split text="Curated Ladakh, Rajasthan & Kerala journeys by NavGenie." />
             </p>
           </div>
 
@@ -1456,10 +1456,10 @@ function CharterStill() {
         />
         <div className="air-copy">
           <div className="air-beat air-cold">
-            <p className="air-label">NavGenie</p>
+            <p className="air-label">India Spatial Travel</p>
             <h1 className="air-head air-head--cold">
-              <span>A different</span>
-              <span>point of view.</span>
+              <span>Every journey</span>
+              <span>begins above.</span>
             </h1>
           </div>
         </div>
@@ -1473,15 +1473,15 @@ function CharterStill() {
         />
         <div className="air-copy">
           <div className="air-beat air-final">
-            <p className="air-label">NavGenie</p>
+            <p className="air-label">Descending to India</p>
             <h2 className="air-head air-head--big">
-              <span>The world looks</span>
+              <span>From Himalayan mist</span>
               <span>
-                different <br className="air-mbr" />
-                from here.
+                to golden <br className="air-mbr" />
+                shores.
               </span>
             </h2>
-            <p className="air-note">Bespoke India journeys. Beyond the ordinary.</p>
+            <p className="air-note">Curated Ladakh, Rajasthan &amp; Kerala journeys by NavGenie.</p>
           </div>
         </div>
       </section>
