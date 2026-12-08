@@ -4,6 +4,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
 import { CabinToSkyFilmHero, RealCloudDeckBridge } from './components/ui/cabin-to-sky-film-hero';
 import { HeroSection } from './components/HeroSection';
+import { WhatsAppWidget } from './components/WhatsAppWidget';
 import { ManifestoCloudSection } from './components/ManifestoCloudSection';
 import { DiscoverSection } from './components/DiscoverSection';
 import { FeaturedToursSection } from './components/FeaturedToursSection';
@@ -27,6 +28,7 @@ export default function App() {
   const [, setSection6InView] = useState(false);
   const [, setSection7InView] = useState(false);
   const [, setSection8InView] = useState(false);
+  const [whatsappVisible, setWhatsappVisible] = useState(false);
   const [showAllTours, setShowAllTours] = useState(
     () => typeof window !== 'undefined' && window.location.hash === '#tours'
   );
@@ -77,6 +79,10 @@ export default function App() {
         const d = Math.abs(arrivalY - y);
         if (d < minDist) minDist = d;
       }
+      // Show WhatsApp concierge toggle once entering HeroSection onward
+      const heroTopY = document.getElementById('section-hero')?.offsetTop ?? Infinity;
+      const showWa = y >= heroTopY - vh * 0.35;
+      setWhatsappVisible((prev) => (prev === showWa ? prev : showWa));
       // Smooth boundary damping within ±200px of entering a new section,
       // plus unhurried slow-scroll dwell inside the Hero section.
       const heroEl = document.getElementById('section-hero');
@@ -243,6 +249,9 @@ export default function App() {
           onExploreAll={openExploreAll}
         />
       </main>
+
+      {/* Direct WhatsApp Concierge Toggle (visible from HeroSection onward) */}
+      <WhatsAppWidget visible={whatsappVisible} />
     </div>
   );
 }
