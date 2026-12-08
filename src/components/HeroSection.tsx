@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { ArrowDown, ArrowUp, Search, Sparkles } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowDown, ArrowUp, ArrowUpRight, Sparkles } from 'lucide-react';
 import { HeroBillboard3D } from './HeroBillboard3D';
 import { Navbar } from './Navbar';
 
@@ -18,18 +18,27 @@ export function HeroSection({
 }: HeroSectionProps) {
   const sectionRef = useRef<HTMLElement>(null);
   const [navVisible, setNavVisible] = useState(false);
-  const [query, setQuery] = useState('');
+  const [heroEntered, setHeroEntered] = useState(false);
 
   useEffect(() => {
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduceMotion) setHeroEntered(true);
+
     let rafId = 0;
     const sync = () => {
       rafId = 0;
       const el = sectionRef.current;
       if (!el) return;
       const rect = el.getBoundingClientRect();
+      const vh = window.innerHeight || 900;
       // Only show Navbar once Hero reaches the top of the viewport (never mid-cloud)
-      const show = rect.top <= 36 && rect.bottom > 120;
-      setNavVisible((prev) => (prev === show ? prev : show));
+      const showNav = rect.top <= 36 && rect.bottom > 120;
+      setNavVisible((prev) => (prev === showNav ? prev : showNav));
+
+      // Trigger staggered Hero copy entrance as the ridge enters view
+      if (!reduceMotion && rect.top <= vh * 0.42 && rect.bottom > 100) {
+        setHeroEntered(true);
+      }
     };
     const onScroll = () => {
       if (!rafId) rafId = requestAnimationFrame(sync);
@@ -44,20 +53,15 @@ export function HeroSection({
     };
   }, []);
 
-  const handleSearch = (e: FormEvent) => {
-    e.preventDefault();
-    const q = query.trim().toLowerCase();
-    if (q.includes('plan') || q.includes('itinerary')) {
-      onScrollTo('section-itinerary');
-    } else if (q.includes('discover') || q.includes('map')) {
-      onScrollTo('section-discover');
-    } else {
-      onScrollTo('section-routes');
-    }
-  };
-
   const clamped = Math.max(0, Math.min(1, revealProgress));
   const contentTranslate = (1 - clamped) * 24;
+
+  const animStyle = (delayMs: number) => ({
+    opacity: heroEntered ? 1 : 0,
+    transform: heroEntered ? 'translate3d(0, 0, 0)' : 'translate3d(0, 26px, 0)',
+    filter: heroEntered ? 'blur(0px)' : 'blur(6px)',
+    transition: `opacity 820ms cubic-bezier(0.22, 1, 0.36, 1) ${delayMs}ms, transform 820ms cubic-bezier(0.22, 1, 0.36, 1) ${delayMs}ms, filter 820ms cubic-bezier(0.22, 1, 0.36, 1) ${delayMs}ms`,
+  });
 
   return (
     <section
@@ -109,7 +113,7 @@ export function HeroSection({
         {/* Top Spacer */}
         <div />
 
-        {/* Centered Editorial Copy & Search Pill */}
+        {/* Centered Animated Editorial Copy & Discover India CTA */}
         <div
           className="relative z-10 mx-auto my-auto flex max-w-2xl flex-col items-center text-center"
           style={{
@@ -117,7 +121,10 @@ export function HeroSection({
           }}
         >
           {/* Warm Cream Pill Badge */}
-          <div className="inline-flex items-center gap-2 rounded-full bg-[#fbf2d8] px-4 py-1.5 text-[11px] font-medium tracking-[0.01em] text-[#2a2216] shadow-[0_8px_24px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.9)]">
+          <div
+            style={animStyle(0)}
+            className="inline-flex items-center gap-2 rounded-full bg-[#fbf2d8] px-4 py-1.5 text-[11px] font-medium tracking-[0.01em] text-[#2a2216] shadow-[0_8px_24px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.9)]"
+          >
             <Sparkles className="h-3 w-3 text-[#d97b29]" />
             <span>Curated India Journeys</span>
             <Sparkles className="h-3 w-3 text-[#d97b29]" />
@@ -131,39 +138,37 @@ export function HeroSection({
               textShadow: '0 10px 36px rgba(0, 0, 0, 0.55)',
             }}
           >
-            Travel Beyond
-            <br />
-            the{' '}
-            <span className="font-display italic font-normal text-[#f7e7d4]">
-              Ordinary
+            <span className="block" style={animStyle(120)}>
+              Travel Beyond
+            </span>
+            <span className="block" style={animStyle(240)}>
+              the{' '}
+              <span className="font-display italic font-normal text-[#f7e7d4]">
+                Ordinary
+              </span>
             </span>
           </h2>
 
-          <p className="mt-4 max-w-lg text-sm sm:text-[15px] leading-relaxed text-white/88 drop-shadow-[0_2px_10px_rgba(0,0,0,0.45)]">
+          <p
+            style={animStyle(360)}
+            className="mt-4 max-w-lg text-sm sm:text-[15px] leading-relaxed text-white/88 drop-shadow-[0_2px_10px_rgba(0,0,0,0.45)]"
+          >
             Handpicked Indian destinations, curated itineraries, and local expertise so every journey feels like it was made just for you.
           </p>
 
-          {/* Centered Search Tours Pill */}
-          <form
-            onSubmit={handleSearch}
-            className="mt-7 flex w-full max-w-[460px] items-center rounded-full bg-gradient-to-b from-white to-[#f2eee7] p-1.5 pl-5 shadow-[0_18px_42px_-8px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.95)]"
-          >
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search tours across India..."
-              aria-label="Search tours across India"
-              className="w-full bg-transparent text-sm text-[#111318] placeholder:text-[#111318]/50 focus:outline-none"
-            />
+          {/* Single Centered Discover India CTA */}
+          <div style={animStyle(480)} className="mt-7">
             <button
-              type="submit"
-              aria-label="Search tours"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-[#1f232c] to-[#0b0d12] text-white shadow-[0_6px_16px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.22)] transition-transform hover:scale-105 cursor-pointer"
+              type="button"
+              onClick={onDiscoverClick}
+              className="group inline-flex items-center gap-3 rounded-full bg-gradient-to-b from-[#fbf9f5] to-[#e9e2d4] pl-6 pr-2 py-2 text-sm font-medium text-[#07080c] shadow-[0_14px_34px_-6px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.95),inset_0_-2px_4px_rgba(0,0,0,0.12)] hover:-translate-y-0.5 hover:from-[#f6a53a] hover:to-[#e07e0e] hover:text-white active:translate-y-0 transition-all duration-200 cursor-pointer"
             >
-              <Search className="h-4 w-4" />
+              <span>Discover India</span>
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#07080c] text-white shadow-[inset_0_1px_1px_rgba(255,255,255,0.22),0_4px_10px_rgba(0,0,0,0.4)] transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
+                <ArrowUpRight className="h-4 w-4" />
+              </span>
             </button>
-          </form>
+          </div>
         </div>
 
         {/* Bottom Metadata & Replay Bar */}
