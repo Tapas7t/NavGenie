@@ -137,13 +137,13 @@ const CSS =
   'box-shadow:0 2px 4px rgba(20,22,26,.08),0 20px 44px -12px rgba(20,22,26,.34);background:var(--color-border, #e5e7ec)}' +
   '.acc-card>img{display:block;width:100%;height:100%;max-width:none;object-fit:cover;pointer-events:none}' +
   '.acc-card:focus-visible{outline:2px solid var(--color-primary, #f39419);outline-offset:3px}' +
-  '.acc-cap{position:absolute;right:5vw;max-width:580px;transform:translateY(-50%);color:var(--color-foreground, #14161a);pointer-events:none}' +
-  '.acc-eye{display:flex;align-items:center;gap:12px;margin:0 0 14px;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#c26d12}' +
+  '.acc-cap{position:absolute;right:clamp(32px,6vw,96px);max-width:540px;transform:translateY(-50%);color:var(--color-foreground, #14161a);pointer-events:none}' +
+  '.acc-eye{display:flex;align-items:center;gap:12px;margin:0 0 14px;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:11.5px;letter-spacing:.18em;text-transform:uppercase;color:#c26d12}' +
   '.acc-num{font-variant-numeric:tabular-nums;font-weight:600;color:#14161a}' +
-  '.acc-title{margin:0;font-family:"Space Grotesk",system-ui,sans-serif;font-size:clamp(30px,4.2vw,58px);line-height:1.02;letter-spacing:-.035em;font-weight:600;color:#14161a}' +
-  '.acc-meta{margin:14px 0 0;font-family:"Space Grotesk",system-ui,sans-serif;font-size:14px;font-weight:500;letter-spacing:.04em;text-transform:uppercase;color:var(--color-muted-foreground, rgba(20,22,26,.55))}' +
-  '.acc-sum{margin:12px 0 0;font-family:"Space Grotesk",system-ui,sans-serif;font-size:15.5px;line-height:1.58;color:rgba(20,22,26,.7)}' +
-  '.acc-actions{margin-top:22px;pointer-events:auto}' +
+  '.acc-title{margin:0;font-family:"Space Grotesk",system-ui,sans-serif;font-size:clamp(32px,3.8vw,54px);line-height:1.03;letter-spacing:-.035em;font-weight:600;color:#14161a}' +
+  '.acc-meta{margin:14px 0 0;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--color-muted-foreground, rgba(20,22,26,.55))}' +
+  '.acc-sum{margin:14px 0 0;max-width:46ch;font-family:"Space Grotesk",system-ui,sans-serif;font-size:15.5px;line-height:1.62;color:rgba(20,22,26,.72)}' +
+  '.acc-actions{margin-top:24px;pointer-events:auto}' +
   '.acc-cap[data-narrow]{left:0 !important;right:0;max-width:none;top:auto !important;bottom:0;transform:none;padding:72px 20px 24px;' +
   'background:linear-gradient(to top,rgba(244,245,248,.98) 76%,rgba(244,245,248,.88) 90%,transparent)}' +
   '.acc-cap[data-narrow] .acc-eye{margin-bottom:6px;font-size:11px}' +
@@ -195,7 +195,7 @@ export default function ArcCardCarousel({
     if (!cap || !el) return;
     const g = geo.current;
     cap.style.top = g.hubY + 'px';
-    cap.style.left = g.hubX + g.radius + g.cardW / 2 + Math.max(28, 0.06 * el.clientHeight) + 'px';
+    cap.style.left = g.hubX + g.radius + g.cardW / 2 + Math.max(40, 0.075 * el.clientHeight) + 'px';
   }, []);
 
   const render = React.useCallback(() => {

@@ -109,7 +109,7 @@ export function FeaturedToursSection({
 
           <div className="flex flex-col items-start lg:items-end gap-5 max-w-md lg:text-right">
             <p className="font-s3-sans text-[14.5px] sm:text-[15.5px] leading-[1.6] text-[#14161a]/65">
-              Scroll to rotate through all six flagship India circuits — click any angled card to focus it, or inspect its full dossier before continuing downward.
+              Scroll to rotate through all six flagship India circuits — click any angled card to focus it, or open its full itinerary before continuing downward.
             </p>
             <button
               type="button"
@@ -155,9 +155,9 @@ export function FeaturedToursSection({
               <button
                 type="button"
                 onClick={() => setSelectedTour(tour)}
-                className="group inline-flex items-center gap-1.5 rounded-full bg-[#f39419] px-4 py-2 font-s3-sans text-xs sm:text-sm font-semibold text-[#14161a] shadow-[0_10px_24px_rgba(243,148,25,0.28)] hover:bg-[#14161a] hover:text-white transition-colors cursor-pointer"
+                className="group inline-flex items-center gap-1.5 rounded-full bg-gradient-to-b from-[#f9a638] to-[#eb860e] px-4.5 py-2 font-s3-sans text-xs sm:text-sm font-semibold text-[#14161a] shadow-[0_12px_26px_-6px_rgba(243,148,25,0.42),inset_0_1px_0_rgba(255,255,255,0.55)] hover:-translate-y-0.5 hover:from-[#1b1f27] hover:to-[#0c0e13] hover:text-white active:translate-y-0 transition-all duration-200 cursor-pointer"
               >
-                <span>Inspect Dossier</span>
+                <span>View Itinerary</span>
                 <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </button>
 
