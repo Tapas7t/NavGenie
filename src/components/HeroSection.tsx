@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { ArrowDown, ArrowUp, ArrowUpRight } from 'lucide-react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { ArrowDown, ArrowUp, Search, Sparkles } from 'lucide-react';
 import { HeroBillboard3D } from './HeroBillboard3D';
 import { Navbar } from './Navbar';
 
@@ -18,6 +18,7 @@ export function HeroSection({
 }: HeroSectionProps) {
   const sectionRef = useRef<HTMLElement>(null);
   const [navVisible, setNavVisible] = useState(false);
+  const [query, setQuery] = useState('');
 
   useEffect(() => {
     let rafId = 0;
@@ -43,6 +44,18 @@ export function HeroSection({
     };
   }, []);
 
+  const handleSearch = (e: FormEvent) => {
+    e.preventDefault();
+    const q = query.trim().toLowerCase();
+    if (q.includes('plan') || q.includes('itinerary')) {
+      onScrollTo('section-itinerary');
+    } else if (q.includes('discover') || q.includes('map')) {
+      onScrollTo('section-discover');
+    } else {
+      onScrollTo('section-routes');
+    }
+  };
+
   const clamped = Math.max(0, Math.min(1, revealProgress));
   const contentTranslate = (1 - clamped) * 24;
 
@@ -51,7 +64,7 @@ export function HeroSection({
       ref={sectionRef}
       id="section-hero"
       aria-label="NavGenie Hero"
-      className="relative mt-0 h-[200vh] w-full"
+      className="relative mt-0 h-[260vh] w-full"
     >
       {/* Hero-Only Navbar (appears only once Hero settles at top of viewport) */}
       <div
@@ -67,21 +80,21 @@ export function HeroSection({
       </div>
 
       <div
-        className="sticky top-0 z-10 flex h-screen w-full flex-col justify-between overflow-hidden px-6 pt-24 pb-6 sm:px-10 sm:pt-28 sm:pb-8"
+        className="sticky top-0 z-10 flex h-screen w-full flex-col justify-between overflow-hidden px-6 pt-20 pb-6 sm:px-10 sm:pt-24 sm:pb-8"
         style={{
           opacity: clamped,
         }}
       >
-        {/* Option 1: Animated WebGL2 Highland Stage from Approved 3D Stone Monument Render */}
+        {/* Animated WebGL2 Highland Stage from Approved 3D Stone Monument Render */}
         <HeroBillboard3D revealProgress={clamped} />
 
-        {/* Targeted Scrims: Keep sunlit upper-right ridge & EXPLORE INDIA crisp while grounding UI legibility */}
+        {/* Targeted Scrims: Soft depth behind centered headline while keeping EXPLORE INDIA crisp */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 z-[1]"
           style={{
             background:
-              'linear-gradient(180deg, rgba(7,8,12,0.72) 0%, rgba(7,8,12,0.10) 18%, rgba(7,8,12,0.0) 48%, rgba(7,8,12,0.22) 76%, #07080c 100%)',
+              'linear-gradient(180deg, rgba(7,8,12,0.68) 0%, rgba(7,8,12,0.22) 32%, rgba(7,8,12,0.16) 62%, #07080c 100%)',
           }}
         />
         <div
@@ -89,79 +102,95 @@ export function HeroSection({
           className="pointer-events-none absolute inset-0 z-[1]"
           style={{
             background:
-              'radial-gradient(ellipse at 18% 78%, rgba(7,8,12,0.78) 0%, rgba(7,8,12,0.34) 40%, rgba(7,8,12,0.0) 68%)',
+              'radial-gradient(ellipse at 50% 42%, rgba(7,8,12,0.52) 0%, rgba(7,8,12,0.18) 48%, rgba(7,8,12,0.0) 76%)',
           }}
         />
 
         {/* Top Spacer */}
         <div />
 
-        {/* Foreground Bottom-Left Editorial Copy & CTAs */}
+        {/* Centered Editorial Copy & Search Pill */}
         <div
-          className="relative z-10 max-w-xl mt-auto mb-6 sm:mb-8"
+          className="relative z-10 mx-auto my-auto flex max-w-2xl flex-col items-center text-center"
           style={{
             transform: `translate3d(0, ${contentTranslate.toFixed(1)}px, 0)`,
           }}
         >
-          <div className="inline-flex items-center gap-2.5 rounded-full border border-white/15 bg-black/35 backdrop-blur-md px-3.5 py-1.5">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#f39419]" />
-            <span className="font-mono-coord text-[10px] uppercase tracking-[0.22em] text-white/85">
-              India Spatial Travel
-            </span>
+          {/* Warm Cream Pill Badge */}
+          <div className="inline-flex items-center gap-2 rounded-full bg-[#fbf2d8] px-4 py-1.5 text-[11px] font-medium tracking-[0.01em] text-[#2a2216] shadow-[0_8px_24px_rgba(0,0,0,0.35),inset_0_1px_0_rgba(255,255,255,0.9)]">
+            <Sparkles className="h-3 w-3 text-[#d97b29]" />
+            <span>Curated India Journeys</span>
+            <Sparkles className="h-3 w-3 text-[#d97b29]" />
           </div>
 
+          {/* Two-Line Editorial Headline */}
           <h2
-            className="mt-4 font-display italic font-normal tracking-[-0.02em] leading-[1.02] text-[#f4d7c4]"
+            className="mt-5 font-s3-sans font-semibold tracking-[-0.035em] leading-[1.03] text-white"
             style={{
-              fontSize: 'clamp(36px, 5vw, 72px)',
-              textShadow: '0 8px 28px rgba(0, 0, 0, 0.72)',
+              fontSize: 'clamp(42px, 6.2vw, 84px)',
+              textShadow: '0 10px 36px rgba(0, 0, 0, 0.55)',
             }}
           >
-            Beyond the ordinary
+            Travel Beyond
+            <br />
+            the{' '}
+            <span className="font-display italic font-normal text-[#f7e7d4]">
+              Ordinary
+            </span>
           </h2>
 
-          <p className="mt-3.5 max-w-md text-sm sm:text-base leading-relaxed text-white/85">
-            High Himalayan passes, carved Rajasthan sandstone, and monsoon coastlines — composed into one fluid 3D journey around how you move.
+          <p className="mt-4 max-w-lg text-sm sm:text-[15px] leading-relaxed text-white/88 drop-shadow-[0_2px_10px_rgba(0,0,0,0.45)]">
+            Handpicked Indian destinations, curated itineraries, and local expertise so every journey feels like it was made just for you.
           </p>
 
-          <div className="mt-6 flex flex-wrap items-center gap-3.5">
+          {/* Centered Search Tours Pill */}
+          <form
+            onSubmit={handleSearch}
+            className="mt-7 flex w-full max-w-[460px] items-center rounded-full bg-gradient-to-b from-white to-[#f2eee7] p-1.5 pl-5 shadow-[0_18px_42px_-8px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.95)]"
+          >
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search tours across India..."
+              aria-label="Search tours across India"
+              className="w-full bg-transparent text-sm text-[#111318] placeholder:text-[#111318]/50 focus:outline-none"
+            />
             <button
-              type="button"
-              onClick={onDiscoverClick}
-              className="group inline-flex items-center gap-3 rounded-full bg-gradient-to-b from-[#fbf9f5] to-[#e9e2d4] pl-6 pr-2 py-2 text-sm font-medium text-[#07080c] shadow-[0_14px_34px_-6px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.95),inset_0_-2px_4px_rgba(0,0,0,0.12)] hover:-translate-y-0.5 hover:from-[#f6a53a] hover:to-[#e07e0e] hover:text-white active:translate-y-0 transition-all duration-200 cursor-pointer"
+              type="submit"
+              aria-label="Search tours"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-[#1f232c] to-[#0b0d12] text-white shadow-[0_6px_16px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.22)] transition-transform hover:scale-105 cursor-pointer"
             >
-              <span>Discover India</span>
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#07080c] text-white shadow-[inset_0_1px_1px_rgba(255,255,255,0.22),0_4px_10px_rgba(0,0,0,0.4)] transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
-                <ArrowUpRight className="h-4 w-4" />
-              </span>
+              <Search className="h-4 w-4" />
             </button>
-
-            <button
-              type="button"
-              onClick={onReplayOpening}
-              className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-gradient-to-b from-white/14 to-black/45 backdrop-blur-md px-5 py-3 text-xs font-medium text-white/95 shadow-[0_12px_28px_-6px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.28)] hover:-translate-y-0.5 hover:from-white/22 hover:text-white active:translate-y-0 transition-all duration-200 cursor-pointer"
-            >
-              <ArrowUp className="h-3.5 w-3.5" />
-              <span>Replay Portal</span>
-            </button>
-          </div>
+          </form>
         </div>
 
-        {/* Bottom Metadata Bar */}
+        {/* Bottom Metadata & Replay Bar */}
         <div className="relative z-10 flex flex-col gap-2.5 sm:flex-row sm:items-end sm:justify-between border-t border-white/15 pt-4 text-[10px] sm:text-[11px] font-mono-coord uppercase tracking-[0.18em] text-white/65">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <span className="text-white/90">Featured Terrains</span>
             <span>Ladakh · Spiti · Jaipur · Hampi · Kerala · Meghalaya</span>
           </div>
 
-          <button
-            type="button"
-            onClick={onDiscoverClick}
-            className="inline-flex items-center gap-2 text-white/80 hover:text-[#f39419] transition-colors cursor-pointer self-start sm:self-auto"
-          >
-            <span>Discover Map</span>
-            <ArrowDown className="h-3.5 w-3.5" />
-          </button>
+          <div className="flex items-center gap-5 self-start sm:self-auto">
+            <button
+              type="button"
+              onClick={onReplayOpening}
+              className="inline-flex items-center gap-1.5 text-white/75 hover:text-white transition-colors cursor-pointer"
+            >
+              <ArrowUp className="h-3.5 w-3.5" />
+              <span>Replay Flight</span>
+            </button>
+            <button
+              type="button"
+              onClick={onDiscoverClick}
+              className="inline-flex items-center gap-1.5 text-white/85 hover:text-[#f39419] transition-colors cursor-pointer"
+            >
+              <span>Discover Map</span>
+              <ArrowDown className="h-3.5 w-3.5" />
+            </button>
+          </div>
         </div>
       </div>
     </section>

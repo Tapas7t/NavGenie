@@ -77,11 +77,22 @@ export default function App() {
         const d = Math.abs(arrivalY - y);
         if (d < minDist) minDist = d;
       }
-      // Smooth boundary damping within ±200px of entering a new section
+      // Smooth boundary damping within ±200px of entering a new section,
+      // plus unhurried slow-scroll dwell inside the Hero section.
+      const heroEl = document.getElementById('section-hero');
+      const inHeroZone =
+        heroEl != null &&
+        y >= heroEl.offsetTop - 160 &&
+        y <= heroEl.offsetTop + Math.max(0, heroEl.offsetHeight - vh * 0.85);
       const t = Math.max(0, Math.min(1, 1 - minDist / 200));
       const prox = t * t * (3 - 2 * t);
-      lenis.options.wheelMultiplier = 0.96 - prox * 0.48;
-      lenis.options.lerp = 0.105 - prox * 0.05;
+      if (inHeroZone) {
+        lenis.options.wheelMultiplier = 0.56;
+        lenis.options.lerp = 0.068;
+      } else {
+        lenis.options.wheelMultiplier = 0.96 - prox * 0.48;
+        lenis.options.lerp = 0.105 - prox * 0.05;
+      }
 
       lenis.raf(time * 1000);
     };
