@@ -164,10 +164,13 @@ export function FeaturedToursSection({
               <button
                 type="button"
                 onClick={onExploreAll}
-                className="inline-flex items-center gap-1 rounded-full border border-[#14161a]/16 bg-white/80 px-3.5 py-2 font-s3-sans text-xs font-medium text-[#14161a] hover:border-[#14161a] transition-colors cursor-pointer"
+                className="group inline-flex items-center gap-2 rounded-full bg-gradient-to-b from-[#1f242e] to-[#0c0e14] pl-4 pr-3 py-2 font-s3-sans text-xs sm:text-sm font-semibold text-white shadow-[0_14px_30px_-6px_rgba(13,17,24,0.42),inset_0_1px_0_rgba(255,255,255,0.22)] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 cursor-pointer"
               >
-                <span>All Tours</span>
-                <ArrowUpRight className="h-3.5 w-3.5" />
+                <span>Explore More Tours</span>
+                <span className="rounded-full bg-[#f39419] px-2 py-0.5 text-[10.5px] font-bold text-[#14161a]">
+                  {INDIA_TOURS.length}+
+                </span>
+                <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </button>
             </div>
           );
