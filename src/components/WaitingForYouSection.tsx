@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { ArrowUpRight } from 'lucide-react';
+import { WHATSAPP_NUMBER } from './WhatsAppWidget';
 import { CausticsBackground } from './CausticsBackground';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -12,7 +13,6 @@ interface WaitingForYouSectionProps {
 }
 
 export function WaitingForYouSection({
-  onStartPlanning,
   onActiveChange,
 }: WaitingForYouSectionProps) {
   const sectionRef = useRef<HTMLElement>(null);
@@ -227,11 +227,20 @@ export function WaitingForYouSection({
             <span className="block mt-1">You</span>
           </h2>
 
-          {/* Tilted Pill CTA */}
+          {/* Tilted Pill CTA — Direct WhatsApp Concierge */}
           <div className="mt-7 sm:mt-9">
             <button
               type="button"
-              onClick={onStartPlanning}
+              onClick={() => {
+                const msg = encodeURIComponent(
+                  'Hi NavGenie, I would like to start planning my India journey.'
+                );
+                window.open(
+                  `https://wa.me/${WHATSAPP_NUMBER}?text=${msg}`,
+                  '_blank',
+                  'noopener,noreferrer'
+                );
+              }}
               className="group inline-flex items-center gap-4 rounded-full border border-[#f39419]/30 bg-[#fde8e8] hover:bg-[#14161a] px-7 sm:px-9 py-3.5 sm:py-4 text-[#14161a] hover:text-white shadow-[0_14px_34px_rgba(20,22,26,0.08)] transition-all duration-300 -rotate-2 hover:rotate-0 cursor-pointer"
             >
               <span className="font-s3-sans text-base sm:text-xl font-medium tracking-tight">

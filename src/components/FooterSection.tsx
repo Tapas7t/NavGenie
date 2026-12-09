@@ -1,7 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { ArrowUpRight, Check } from 'lucide-react';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -98,9 +97,6 @@ export function FooterSection({ onScrollTo, onExploreAll }: FooterSectionProps) 
   const creditsRef = useRef<HTMLDivElement>(null);
   const openingTitleRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
-
-  const [email, setEmail] = useState('');
-  const [subscribed, setSubscribed] = useState(false);
 
   // Volumetric top cloud skirt WebGL2 renderer
   useEffect(() => {
@@ -228,13 +224,6 @@ export function FooterSection({ onScrollTo, onExploreAll }: FooterSectionProps) 
     return () => ctx.revert();
   }, []);
 
-  const handleSubscribe = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!email.trim()) return;
-    setSubscribed(true);
-    setEmail('');
-  };
-
   return (
     <footer
       ref={sectionRef}
@@ -243,7 +232,7 @@ export function FooterSection({ onScrollTo, onExploreAll }: FooterSectionProps) 
       className="relative z-30 h-[235vh] bg-[#07080c] text-white"
     >
       <div className="sticky top-0 h-screen w-full overflow-hidden">
-        {/* Full-Bleed Cinematic Varanasi / India Reel */}
+        {/* Full-Bleed Cinematic Varanasi / India Reel (browser PiP & overlay marks disabled) */}
         <video
           ref={videoRef}
           src="/videos/footer-india-reel.mp4"
@@ -252,8 +241,13 @@ export function FooterSection({ onScrollTo, onExploreAll }: FooterSectionProps) 
           loop
           muted
           playsInline
+          disablePictureInPicture
+          disableRemotePlayback
+          controlsList="nodownload noplaybackrate nopictureinpicture"
+          tabIndex={-1}
+          aria-hidden="true"
           preload="metadata"
-          className="absolute inset-0 h-full w-full object-cover"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover"
         />
 
         {/* Light Bottom Gradient Scrim only so full-screen video stays vibrant */}
@@ -321,45 +315,6 @@ export function FooterSection({ onScrollTo, onExploreAll }: FooterSectionProps) 
                     ))}
                   </div>
                 </div>
-
-                {/* Travel Dispatch Subscribe */}
-                <form onSubmit={handleSubscribe} className="max-w-md">
-                  <label
-                    htmlFor="footer-email"
-                    className="block font-mono-coord text-[10px] uppercase tracking-[0.22em] text-white/55 mb-2"
-                  >
-                    Monthly Travel Dispatches
-                  </label>
-                  <div className="flex items-center gap-2 rounded-full border border-white/18 bg-white/8 p-1.5 pl-4 focus-within:border-[#f39419]/60">
-                    <input
-                      id="footer-email"
-                      type="email"
-                      value={email}
-                      onChange={(e) => {
-                        setEmail(e.target.value);
-                        if (subscribed) setSubscribed(false);
-                      }}
-                      placeholder="Enter your email"
-                      className="min-w-0 flex-1 bg-transparent text-sm text-white placeholder:text-white/45 focus:outline-none"
-                    />
-                    <button
-                      type="submit"
-                      className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-semibold text-[#14161a] hover:bg-[#f39419] hover:text-white transition-colors cursor-pointer"
-                    >
-                      {subscribed ? (
-                        <>
-                          <Check className="h-3.5 w-3.5" />
-                          <span>Joined</span>
-                        </>
-                      ) : (
-                        <>
-                          <span>Subscribe</span>
-                          <ArrowUpRight className="h-3.5 w-3.5" />
-                        </>
-                      )}
-                    </button>
-                  </div>
-                </form>
               </div>
 
               {/* Navigation Columns */}
@@ -399,7 +354,7 @@ export function FooterSection({ onScrollTo, onExploreAll }: FooterSectionProps) 
                     <li>
                       <button
                         type="button"
-                        onClick={() => onScrollTo('section-plan')}
+                        onClick={() => onScrollTo('section-itinerary')}
                         className="hover:text-[#f39419] transition-colors cursor-pointer"
                       >
                         How We Plan
@@ -472,7 +427,7 @@ export function FooterSection({ onScrollTo, onExploreAll }: FooterSectionProps) 
 
                 <div className="col-span-2 sm:col-span-1">
                   <h3 className="font-mono-coord text-[10.5px] uppercase tracking-[0.22em] text-white/45 mb-3 sm:mb-4">
-                    Concierge
+                    Contact &amp; Socials
                   </h3>
                   <ul className="space-y-2 sm:space-y-2.5 text-sm text-white/75">
                     <li>Indiranagar, Bengaluru</li>
@@ -480,6 +435,59 @@ export function FooterSection({ onScrollTo, onExploreAll }: FooterSectionProps) 
                     <li className="pt-1 text-white/90">concierge@navgenie.in</li>
                     <li className="text-white/60">+91 (080) 4120 9800</li>
                   </ul>
+                  <div className="mt-4 flex items-center gap-2">
+                    {[
+                      {
+                        label: 'Instagram',
+                        href: 'https://instagram.com',
+                        svg: (
+                          <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2">
+                            <rect x="3" y="3" width="18" height="18" rx="5" />
+                            <circle cx="12" cy="12" r="4" />
+                            <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+                          </svg>
+                        ),
+                      },
+                      {
+                        label: 'LinkedIn',
+                        href: 'https://linkedin.com',
+                        svg: (
+                          <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="currentColor">
+                            <path d="M6.94 8.5H3.56V19.5H6.94V8.5ZM5.25 3.5C4.14 3.5 3.25 4.39 3.25 5.5C3.25 6.6 4.14 7.5 5.25 7.5C6.35 7.5 7.25 6.6 7.25 5.5C7.25 4.39 6.35 3.5 5.25 3.5ZM20.44 13.02C20.44 9.88 18.76 8.22 16.16 8.22C14.37 8.22 13.48 9.2 13.02 9.93V8.5H9.65C9.7 9.48 9.65 19.5 9.65 19.5H13.02V13.36C13.02 13.02 13.05 12.69 13.15 12.45C13.42 11.78 14.03 11.09 15.07 11.09C16.41 11.09 17.06 12.11 17.06 13.6V19.5H20.44V13.02Z" />
+                          </svg>
+                        ),
+                      },
+                      {
+                        label: 'Facebook',
+                        href: 'https://facebook.com',
+                        svg: (
+                          <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="currentColor">
+                            <path d="M13.5 21V12.8H16.2L16.6 9.6H13.5V7.6C13.5 6.7 13.8 6.1 15.1 6.1H16.7V3.2C16.4 3.2 15.4 3.1 14.2 3.1C11.8 3.1 10.1 4.6 10.1 7.3V9.6H7.4V12.8H10.1V21H13.5Z" />
+                          </svg>
+                        ),
+                      },
+                      {
+                        label: 'X',
+                        href: 'https://x.com',
+                        svg: (
+                          <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="currentColor">
+                            <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+                          </svg>
+                        ),
+                      },
+                    ].map(({ label, href, svg }) => (
+                      <a
+                        key={label}
+                        href={href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={label}
+                        className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-white/10 text-white hover:bg-white hover:text-[#14161a] transition-colors"
+                      >
+                        {svg}
+                      </a>
+                    ))}
+                  </div>
                 </div>
               </div>
             </div>
