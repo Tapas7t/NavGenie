@@ -20,6 +20,7 @@ gsap.registerPlugin(ScrollTrigger);
 export default function App() {
   const openingSectionRef = useRef<HTMLDivElement | null>(null);
   const lenisRef = useRef<Lenis | null>(null);
+  const pendingReturnRef = useRef<string | null>(null);
 
   const [, setManifestoLight] = useState(false);
   const [, setDiscoverTailLight] = useState(false);
@@ -129,6 +130,20 @@ export default function App() {
 
     ScrollTrigger.refresh();
 
+    if (pendingReturnRef.current) {
+      const targetId = pendingReturnRef.current;
+      pendingReturnRef.current = null;
+      requestAnimationFrame(() => {
+        const el = document.getElementById(targetId);
+        if (el) {
+          const y = Math.round(el.getBoundingClientRect().top + window.scrollY);
+          window.scrollTo({ top: y, behavior: 'instant' });
+          lenis.scrollTo(y, { immediate: true });
+          ScrollTrigger.refresh();
+        }
+      });
+    }
+
     return () => {
       io.disconnect();
       st.kill();
@@ -147,11 +162,8 @@ export default function App() {
     if (window.location.hash === '#tours') {
       window.history.pushState('', document.title, window.location.pathname + window.location.search);
     }
+    pendingReturnRef.current = 'section-routes';
     setShowAllTours(false);
-    requestAnimationFrame(() => {
-      const el = document.getElementById('section-routes');
-      if (el) window.scrollTo({ top: el.offsetTop, behavior: 'instant' });
-    });
   };
 
   const scrollToId = (id: string) => {
@@ -173,10 +185,11 @@ export default function App() {
     }
     const el = document.getElementById(id);
     if (!el) return;
+    const elTop = el.getBoundingClientRect().top + window.scrollY;
     const isDesktopDiscover = id === 'section-discover' && window.innerWidth >= 768;
-    const targetY = isDesktopDiscover
-      ? el.offsetTop + Math.round(window.innerHeight * 0.56)
-      : el.offsetTop;
+    const targetY = Math.round(
+      isDesktopDiscover ? elTop + window.innerHeight * 0.56 : elTop
+    );
     if (lenisRef.current) {
       lenisRef.current.scrollTo(targetY, { duration: 1.55 });
     } else {

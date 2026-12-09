@@ -59,7 +59,7 @@ export function ExploreToursPage({ onBackHome }: ExploreToursPageProps) {
           className="inline-flex items-center gap-2.5 rounded-full border border-[#14161a]/15 bg-white px-4 py-2 font-s3-sans text-xs font-medium text-[#14161a] hover:bg-[#14161a] hover:text-white transition-colors cursor-pointer"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          <span>Back to Experience</span>
+          <span>Back</span>
         </button>
 
         <button
