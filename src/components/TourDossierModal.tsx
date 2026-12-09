@@ -315,7 +315,7 @@ export function CustomTourModal({
               <span className="font-s3-display italic font-medium">{region}</span>
             </h3>
             <p className="mt-2 text-sm text-[#14161a]/65 max-w-sm mx-auto">
-              Prepared for a <strong>{days}</strong> <strong>{style}</strong> circuit. Our AI Companion in Section 5 will help refine daily pacing and stays next.
+              Prepared for a <strong>{days}</strong> <strong>{style}</strong> circuit. Our travel specialists will help refine daily pacing and stays next.
             </p>
             <button
               type="button"
