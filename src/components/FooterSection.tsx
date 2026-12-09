@@ -278,9 +278,9 @@ export function FooterSection({ onScrollTo, onExploreAll }: FooterSectionProps) 
               textShadow: '0 10px 36px rgba(0, 0, 0, 0.72)',
             }}
           >
-            Some places are visited.
+            You come to explore India.
             <span className="block not-italic font-s3-sans font-semibold tracking-[-0.03em] mt-1">
-              India stays with you.
+              You leave with a piece of it.
             </span>
           </h2>
         </div>
