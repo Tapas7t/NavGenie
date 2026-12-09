@@ -4,7 +4,7 @@ NavGenie is an editorial, scroll-driven web experience for a luxury travel agenc
 
 ## Live Deployment
 
-- **Live Website:** _Coming soon (Vercel deployment URL will be added here)_
+- **Live Website:** [https://navgenie.vercel.app/](https://navgenie.vercel.app/)
 
 ## Key Features & Sections
 
