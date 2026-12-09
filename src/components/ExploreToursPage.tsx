@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 import { ArrowLeft, ArrowUpRight } from 'lucide-react';
 import { INDIA_TOURS, IndiaTour, TOUR_CATEGORIES, TourCategory } from '../data/tours';
 import { TourCard } from './TourCard';
-import { CustomTourModal, TourDossierModal } from './TourDossierModal';
+import { CustomTourModal } from './TourDossierModal';
+import { TourDetailView } from './TourDetailView';
 
 interface ExploreToursPageProps {
   onBackHome: () => void;
@@ -26,6 +27,27 @@ export function ExploreToursPage({ onBackHome }: ExploreToursPageProps) {
       : filteredTours;
 
   const canLoadMore = activeCategory === 'All Tours' && !showAll && filteredTours.length > 6;
+
+  if (selectedTour) {
+    return (
+      <>
+        <TourDetailView
+          tour={selectedTour}
+          onBackToTours={() => setSelectedTour(null)}
+          onBackHome={onBackHome}
+          onReserve={(title) => {
+            setCustomTitle(title);
+            setCustomOpen(true);
+          }}
+        />
+        <CustomTourModal
+          open={customOpen}
+          initialTourTitle={customTitle}
+          onClose={() => setCustomOpen(false)}
+        />
+      </>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#ffffff] text-[#14161a]">
@@ -225,14 +247,6 @@ export function ExploreToursPage({ onBackHome }: ExploreToursPageProps) {
         </section>
       </main>
 
-      <TourDossierModal
-        tour={selectedTour}
-        onClose={() => setSelectedTour(null)}
-        onRequestCustom={(title) => {
-          setCustomTitle(title);
-          setCustomOpen(true);
-        }}
-      />
       <CustomTourModal
         open={customOpen}
         initialTourTitle={customTitle}
